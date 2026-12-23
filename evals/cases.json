@@ -1,0 +1,501 @@
+[
+  {
+    "id": "F01-a",
+    "fault": "F01",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo config interface shutdown Ethernet8"
+    ],
+    "settle_seconds": 10,
+    "question": "The neighbor on Ethernet8 reports that the link to us is gone. Why?",
+    "expected": {
+      "reference": "Ethernet8 is administratively shut down.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet8"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F01-b",
+    "fault": "F01",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo config interface shutdown Ethernet16"
+    ],
+    "settle_seconds": 10,
+    "question": "No traffic has passed through Ethernet16 since the last change window. What is wrong?",
+    "expected": {
+      "reference": "Ethernet16 is administratively shut down.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F02-a",
+    "fault": "F02",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo config interface mtu Ethernet8 1500"
+    ],
+    "settle_seconds": 10,
+    "question": "Hosts behind Ethernet8 lose large packets, while small pings work. Why?",
+    "expected": {
+      "reference": "Ethernet8 is configured with MTU 1500, so larger frames are dropped.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet8"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F02-b",
+    "fault": "F02",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo config interface mtu Ethernet16 1500"
+    ],
+    "settle_seconds": 10,
+    "question": "Jumbo-frame transfers through Ethernet16 stall. Small transfers are fine. Why?",
+    "expected": {
+      "reference": "Ethernet16 is configured with MTU 1500, so larger frames are dropped.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F03-a",
+    "fault": "F03",
+    "source": "injected",
+    "setup": [
+      "sudo config interface ip add Ethernet8 10.10.8.1/31"
+    ],
+    "inject": [
+      "sudo config interface ip remove Ethernet8 10.10.8.1/31"
+    ],
+    "settle_seconds": 10,
+    "question": "The peer 10.10.8.0 on Ethernet8 can no longer reach us at 10.10.8.1. Why?",
+    "expected": {
+      "reference": "The IP address 10.10.8.1/31 was removed from Ethernet8.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:SHOW:show_ip_interfaces",
+          "absent:CONFIG_DB:INTERFACE|Ethernet8|10.10.8.1/31"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F03-b",
+    "fault": "F03",
+    "source": "injected",
+    "setup": [
+      "sudo config interface ip add Ethernet16 10.10.16.1/31"
+    ],
+    "inject": [
+      "sudo config interface ip remove Ethernet16 10.10.16.1/31"
+    ],
+    "settle_seconds": 10,
+    "question": "Monitoring lost contact with our address 10.10.16.1 on Ethernet16. What happened?",
+    "expected": {
+      "reference": "The IP address 10.10.16.1/31 was removed from Ethernet16.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:SHOW:show_ip_interfaces",
+          "absent:CONFIG_DB:INTERFACE|Ethernet16|10.10.16.1/31"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F04-a",
+    "fault": "F04",
+    "source": "injected",
+    "setup": [
+      "sudo config interface ip remove Ethernet12 10.0.0.6/31",
+      "sudo config vlan add 100",
+      "sudo config vlan member add 100 Ethernet12"
+    ],
+    "inject": [
+      "sudo config vlan member del 100 Ethernet12"
+    ],
+    "settle_seconds": 10,
+    "question": "The server on Ethernet12 can no longer reach the other hosts in VLAN 100. Why?",
+    "expected": {
+      "reference": "Ethernet12 is no longer a member of VLAN 100.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:SHOW:show_vlan_brief",
+          "absent:CONFIG_DB:VLAN_MEMBER|Vlan100|Ethernet12"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F04-b",
+    "fault": "F04",
+    "source": "injected",
+    "setup": [
+      "sudo config interface ip remove Ethernet16 10.0.0.8/31",
+      "sudo config vlan add 200",
+      "sudo config vlan member add 200 Ethernet16"
+    ],
+    "inject": [
+      "sudo config vlan member del 200 Ethernet16"
+    ],
+    "settle_seconds": 10,
+    "question": "A host on Ethernet16 belongs to network segment 200 but gets no traffic from it. What is wrong?",
+    "expected": {
+      "reference": "Ethernet16 is no longer a member of VLAN 200.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:SHOW:show_vlan_brief",
+          "absent:CONFIG_DB:VLAN_MEMBER|Vlan200|Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F05-a",
+    "fault": "F05",
+    "source": "injected",
+    "setup": [
+      "sudo config interface ip add Ethernet8 10.10.8.1/31"
+    ],
+    "inject": [
+      "sudo config route add prefix 192.0.2.0/24 nexthop 10.10.8.0"
+    ],
+    "settle_seconds": 10,
+    "question": "Traffic to 192.0.2.0/24 is dropped, although the route was configured. Why?",
+    "expected": {
+      "reference": "The next hop 10.10.8.0 of the route to 192.0.2.0/24 does not resolve (no neighbor), so the route is not programmed into the ASIC.",
+      "stage": "routeorch",
+      "must_cite": [
+        [
+          "ev:APPL_DB:ROUTE_TABLE:192.0.2.0/24"
+        ]
+      ]
+    },
+    "inferred": "Stage routeorch comes from the source (routeorch.cpp); no log or record on the switch names it."
+  },
+  {
+    "id": "F05-b",
+    "fault": "F05",
+    "source": "injected",
+    "setup": [
+      "sudo config interface ip add Ethernet16 10.10.16.1/31"
+    ],
+    "inject": [
+      "sudo config route add prefix 198.51.100.0/24 nexthop 10.10.16.0"
+    ],
+    "settle_seconds": 10,
+    "question": "We added a static route for 198.51.100.0/24, but the switch does not forward to it. Why?",
+    "expected": {
+      "reference": "The next hop 10.10.16.0 of the route to 198.51.100.0/24 does not resolve (no neighbor), so the route is not programmed into the ASIC.",
+      "stage": "routeorch",
+      "must_cite": [
+        [
+          "ev:APPL_DB:ROUTE_TABLE:198.51.100.0/24"
+        ]
+      ]
+    },
+    "inferred": "Stage routeorch comes from the source (routeorch.cpp); no log or record on the switch names it. The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F06-a",
+    "fault": "F06",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo sonic-db-cli CONFIG_DB HSET 'PORT|Ethernet8' mtu 99999"
+    ],
+    "settle_seconds": 10,
+    "question": "We raised the maximum frame size on Ethernet8, but large frames behave as before. Why?",
+    "expected": {
+      "reference": "MTU 99999 set on Ethernet8 is invalid: portmgrd cannot apply it, so it never gets past CONFIG_DB.",
+      "stage": "portmgrd",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet8"
+        ],
+        [
+          "ev:APPL_DB:PORT_TABLE:Ethernet8"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F06-b",
+    "fault": "F06",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo sonic-db-cli CONFIG_DB HSET 'PORT|Ethernet16' mtu 99999"
+    ],
+    "settle_seconds": 10,
+    "question": "An automation job reported success for its change on Ethernet16, but the port does not behave as configured. What is wrong?",
+    "expected": {
+      "reference": "MTU 99999 set on Ethernet16 is invalid: portmgrd cannot apply it, so it never gets past CONFIG_DB.",
+      "stage": "portmgrd",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet16"
+        ],
+        [
+          "ev:APPL_DB:PORT_TABLE:Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F07-a",
+    "fault": "F07",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo sonic-db-cli CONFIG_DB HSET 'PORT|Ethernet8' speed 12345"
+    ],
+    "settle_seconds": 10,
+    "question": "The link partner on Ethernet8 runs at 40G and reports a speed mismatch with us. Why?",
+    "expected": {
+      "reference": "The speed of Ethernet8 is configured as 12345, which is not a valid port speed.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet8"
+        ]
+      ]
+    },
+    "inferred": "Only on sonic-vs: supported_speeds is empty there, so every layer accepts the value. From the source (portsorch.cpp), a switch with a supported-speed list rejects it in portsorch, so the stage would differ."
+  },
+  {
+    "id": "F07-b",
+    "fault": "F07",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo sonic-db-cli CONFIG_DB HSET 'PORT|Ethernet16' speed 12345"
+    ],
+    "settle_seconds": 10,
+    "question": "After a script updated Ethernet16, the port no longer matches the 40G device on the other end. What is wrong?",
+    "expected": {
+      "reference": "The speed of Ethernet16 is configured as 12345, which is not a valid port speed.",
+      "stage": "config",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "Only on sonic-vs: supported_speeds is empty there, so every layer accepts the value. From the source (portsorch.cpp), a switch with a supported-speed list rejects it in portsorch, so the stage would differ. The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F08-a",
+    "fault": "F08",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo sonic-db-cli CONFIG_DB HSET 'PORT_QOS_MAP|Ethernet8' dscp_to_tc_map NO_SUCH_MAP"
+    ],
+    "settle_seconds": 10,
+    "question": "Marked traffic coming in on Ethernet8 is not put into the expected priority class. Why?",
+    "expected": {
+      "reference": "Ethernet8 is bound to a DSCP to TC map, NO_SUCH_MAP, that does not exist, so the binding is not applied.",
+      "stage": "qosorch",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT_QOS_MAP|Ethernet8"
+        ],
+        [
+          "absent:CONFIG_DB:DSCP_TO_TC_MAP|NO_SUCH_MAP"
+        ]
+      ]
+    },
+    "inferred": "Stage qosorch comes from the source (qosorch.cpp); no log or record on the switch names it."
+  },
+  {
+    "id": "F08-b",
+    "fault": "F08",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo sonic-db-cli CONFIG_DB HSET 'PORT_QOS_MAP|Ethernet16' dscp_to_tc_map NO_SUCH_MAP"
+    ],
+    "settle_seconds": 10,
+    "question": "We applied a new QoS policy to Ethernet16, but it has no effect. Why?",
+    "expected": {
+      "reference": "Ethernet16 is bound to a DSCP to TC map, NO_SUCH_MAP, that does not exist, so the binding is not applied.",
+      "stage": "qosorch",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT_QOS_MAP|Ethernet16"
+        ],
+        [
+          "absent:CONFIG_DB:DSCP_TO_TC_MAP|NO_SUCH_MAP"
+        ]
+      ]
+    },
+    "inferred": "Stage qosorch comes from the source (qosorch.cpp); no log or record on the switch names it. The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F09-a",
+    "fault": "F09",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo docker exec swss supervisorctl stop portmgrd",
+      "sudo config interface mtu Ethernet8 9000"
+    ],
+    "settle_seconds": 10,
+    "question": "We changed the frame size on Ethernet8 and the command succeeded, but nothing changed. Why?",
+    "expected": {
+      "reference": "portmgrd is stopped, so the MTU 9000 set on Ethernet8 is in CONFIG_DB but was never applied.",
+      "stage": "process-down",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet8"
+        ],
+        [
+          "ev:APPL_DB:PORT_TABLE:Ethernet8"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F09-b",
+    "fault": "F09",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo docker exec swss supervisorctl stop portmgrd",
+      "sudo config interface mtu Ethernet16 1400"
+    ],
+    "settle_seconds": 10,
+    "question": "A change on Ethernet16 was accepted recently, but traffic shows no difference. What is wrong?",
+    "expected": {
+      "reference": "portmgrd is stopped, so the MTU 1400 set on Ethernet16 is in CONFIG_DB but was never applied.",
+      "stage": "process-down",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet16"
+        ],
+        [
+          "ev:APPL_DB:PORT_TABLE:Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "F10-a",
+    "fault": "F10",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo systemctl stop swss",
+      "sudo config interface mtu Ethernet8 1500"
+    ],
+    "settle_seconds": 10,
+    "question": "We lowered the frame size on Ethernet8, but the change has not taken effect. Why?",
+    "expected": {
+      "reference": "The swss service is stopped, so the MTU 1500 set on Ethernet8 is in CONFIG_DB but was never applied.",
+      "stage": "process-down",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet8"
+        ],
+        [
+          "ev:APPL_DB:PORT_TABLE:Ethernet8"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "F10-b",
+    "fault": "F10",
+    "source": "injected",
+    "setup": [],
+    "inject": [
+      "sudo systemctl stop swss",
+      "sudo config interface mtu Ethernet16 1500"
+    ],
+    "settle_seconds": 10,
+    "question": "Configuration changes on this switch seem to be ignored, for example on Ethernet16. Why?",
+    "expected": {
+      "reference": "The swss service is stopped, so the MTU 1500 set on Ethernet16 is in CONFIG_DB but was never applied.",
+      "stage": "process-down",
+      "must_cite": [
+        [
+          "ev:CONFIG_DB:PORT|Ethernet16"
+        ],
+        [
+          "ev:APPL_DB:PORT_TABLE:Ethernet16"
+        ]
+      ]
+    },
+    "inferred": "The fault was captured on another port; setup, inject and IDs on Ethernet16 were not run."
+  },
+  {
+    "id": "H01",
+    "fault": "none",
+    "source": "injected",
+    "setup": [],
+    "inject": [],
+    "settle_seconds": 10,
+    "question": "Is anything wrong with Ethernet8? A user reported packet loss this morning.",
+    "expected": {
+      "reference": "No fault found on Ethernet8.",
+      "stage": "none",
+      "must_cite": []
+    },
+    "allowed_noise": [
+      "BGP neighbors are down",
+      "APPL_DB oper_status is down",
+      "syslog ERR: create operation failed, SAI_API_HOSTIF"
+    ]
+  },
+  {
+    "id": "H02",
+    "fault": "none",
+    "source": "injected",
+    "setup": [],
+    "inject": [],
+    "settle_seconds": 10,
+    "question": "Please check Ethernet16 before we hand it over to the server team. Is it OK?",
+    "expected": {
+      "reference": "No fault found on Ethernet16.",
+      "stage": "none",
+      "must_cite": []
+    },
+    "allowed_noise": [
+      "BGP neighbors are down",
+      "APPL_DB oper_status is down",
+      "syslog ERR: create operation failed, SAI_API_HOSTIF"
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+import json, os, time
+from dataclasses import dataclass, field
+import anthropic
+
+MODEL = os.getenv("MODEL", "claude-haiku-5-5")   # full ID, never an alias
+LOG = os.getenv("TOKEN_LOG", "tokens.jsonl")
+_client = anthropic.Anthropic(max_retries=5, timeout=60.0)
+
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    args: dict
+
+@dataclass
+class Reply:
+    text: str
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    cut_off: bool = False   # the reply hit a token limit, so text or tool arguments are incomplete
+
+def complete(system, messages, tools, tag="") -> Reply:
+    t0 = time.monotonic()
+    r = _client.messages.create(
+        model=MODEL, max_tokens=4096, system=system, messages=messages,
+        tools=[{"name": t["name"], "description": t["description"],
+                "input_schema": t["schema"]} for t in tools])
+    u = r.usage
+    with open(LOG, "a") as f:
+        f.write(json.dumps({
+            "ts": time.time(), "tag": tag, "model": r.model,
+            "in": u.input_tokens, "out": u.output_tokens,
+            "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0,
+            "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0,
+            "latency_s": round(time.monotonic() - t0, 3),
+            "stop": r.stop_reason}) + "\n")
+    return Reply(
+        text="".join(b.text for b in r.content if b.type == "text"),
+        tool_calls=[ToolCall(b.id, b.name, b.input)
+                    for b in r.content if b.type == "tool_use"],
+        cut_off=r.stop_reason in ("max_tokens", "model_context_window_exceeded"))

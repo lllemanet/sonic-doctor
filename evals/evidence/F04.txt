@@ -1,0 +1,1047 @@
+F04: Port left its VLAN
+What changed: Ethernet12 membership of Vlan100 is gone from CONFIG_DB, APPL_DB, STATE_DB and ASIC_DB; Vlan100 stays. As expected. (Setup also removed 10.0.0.6/31 from Ethernet12.)
+Fresh overlay, ready after 58 s. Inject at 2026-12-23T13:23:23.138047Z.
+
+## setup
+
+$ sudo config interface ip remove Ethernet12 10.0.0.6/31
+[exit 0]
+Warning: Permanently added '[localhost]:2222' (RSA) to the list of known hosts.
+Debian GNU/Linux 13 \n \l
+$ sudo config vlan add 100
+[exit 0]
+$ sudo config vlan member add 100 Ethernet12
+[exit 0]
+
+## before
+
+### trace port Ethernet12
+{
+ "layers": {
+  "CONFIG_DB": {
+   "ev": "ev:CONFIG_DB:PORT|Ethernet12@2026-12-23T13:23:22.399397Z",
+   "key": "PORT|Ethernet12",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/12",
+    "index": "3",
+    "lanes": "37,38,39,40",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300"
+   }
+  },
+  "APPL_DB": {
+   "ev": "ev:APPL_DB:PORT_TABLE:Ethernet12@2026-12-23T13:23:22.419282Z",
+   "key": "PORT_TABLE:Ethernet12",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/12",
+    "index": "3",
+    "lanes": "37,38,39,40",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300",
+    "oper_status": "down",
+    "flap_count": "0",
+    "description": ""
+   }
+  },
+  "STATE_DB": {
+   "ev": "ev:STATE_DB:PORT_TABLE|Ethernet12@2026-12-23T13:23:22.434002Z",
+   "key": "PORT_TABLE|Ethernet12",
+   "exists": true,
+   "fields": {
+    "state": "ok",
+    "netdev_oper_status": "up",
+    "admin_status": "up",
+    "mtu": "9100",
+    "supported_speeds": "",
+    "host_tx_ready": "false"
+   }
+  },
+  "PORT_OID": {
+   "ev": "ev:COUNTERS_DB:COUNTERS_PORT_NAME_MAP:Ethernet12@2026-12-23T13:23:22.447684Z",
+   "value": "oid:0x100000000003d"
+  },
+  "ASIC_DB": {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003d@2026-12-23T13:23:22.462264Z",
+   "key": "ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003d",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL",
+    "SAI_PORT_ATTR_HW_LANE_LIST": "4:37,38,39,40",
+    "SAI_PORT_ATTR_SPEED": "40000",
+    "SAI_PORT_ATTR_HOST_TX_SIGNAL_ENABLE": "false",
+    "SAI_PORT_ATTR_MTU": "9122",
+    "SAI_PORT_ATTR_ADMIN_STATE": "true"
+   },
+   "as_db_fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "speed": "40000"
+   }
+  }
+ },
+ "differs": {}
+}
+
+### CONFIG_DB VLAN*
+{
+ "list": {
+  "ev": "ev:CONFIG_DB:KEYS_VLAN*@2026-12-23T13:23:22.477327Z",
+  "keys": [
+   "VLAN_MEMBER|Vlan100|Ethernet12",
+   "VLAN|Vlan100"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:CONFIG_DB:VLAN_MEMBER|Vlan100|Ethernet12@2026-12-23T13:23:22.491062Z",
+   "exists": true,
+   "fields": {
+    "tagging_mode": "tagged"
+   }
+  },
+  {
+   "ev": "ev:CONFIG_DB:VLAN|Vlan100@2026-12-23T13:23:22.505277Z",
+   "exists": true,
+   "fields": {
+    "vlanid": "100"
+   }
+  }
+ ]
+}
+
+### APPL_DB VLAN*
+{
+ "list": {
+  "ev": "ev:APPL_DB:KEYS_VLAN*@2026-12-23T13:23:22.518972Z",
+  "keys": [
+   "VLAN_MEMBER_TABLE:Vlan100:Ethernet12",
+   "VLAN_TABLE:Vlan100"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:APPL_DB:VLAN_MEMBER_TABLE:Vlan100:Ethernet12@2026-12-23T13:23:22.533289Z",
+   "exists": true,
+   "fields": {
+    "tagging_mode": "tagged"
+   }
+  },
+  {
+   "ev": "ev:APPL_DB:VLAN_TABLE:Vlan100@2026-12-23T13:23:22.547610Z",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "mac": "22:13:1a:f1:72:f5",
+    "host_ifname": ""
+   }
+  }
+ ]
+}
+
+### STATE_DB VLAN*
+{
+ "list": {
+  "ev": "ev:STATE_DB:KEYS_VLAN*@2026-12-23T13:23:22.563133Z",
+  "keys": [
+   "VLAN_MEMBER_TABLE|Vlan100|Ethernet12",
+   "VLAN_TABLE|Vlan100"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:STATE_DB:VLAN_MEMBER_TABLE|Vlan100|Ethernet12@2026-12-23T13:23:22.579497Z",
+   "exists": true,
+   "fields": {
+    "state": "ok"
+   }
+  },
+  {
+   "ev": "ev:STATE_DB:VLAN_TABLE|Vlan100@2026-12-23T13:23:22.598723Z",
+   "exists": true,
+   "fields": {
+    "state": "ok"
+   }
+  }
+ ]
+}
+
+### ASIC_DB ASIC_STATE:SAI_OBJECT_TYPE_VLAN*
+{
+ "list": {
+  "ev": "ev:ASIC_DB:KEYS_ASIC_STATE:SAI_OBJECT_TYPE_VLAN*@2026-12-23T13:23:22.613792Z",
+  "keys": [
+   "ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x26000000000027",
+   "ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x2600000000060a",
+   "ASIC_STATE:SAI_OBJECT_TYPE_VLAN_MEMBER:oid:0x2700000000060c"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x26000000000027@2026-12-23T13:23:22.629226Z",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL"
+   }
+  },
+  {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x2600000000060a@2026-12-23T13:23:22.643139Z",
+   "exists": true,
+   "fields": {
+    "SAI_VLAN_ATTR_VLAN_ID": "100"
+   }
+  },
+  {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_VLAN_MEMBER:oid:0x2700000000060c@2026-12-23T13:23:22.658130Z",
+   "exists": true,
+   "fields": {
+    "SAI_VLAN_MEMBER_ATTR_VLAN_ID": "oid:0x2600000000060a",
+    "SAI_VLAN_MEMBER_ATTR_BRIDGE_PORT_ID": "oid:0x3a00000000060b",
+    "SAI_VLAN_MEMBER_ATTR_VLAN_TAGGING_MODE": "SAI_VLAN_TAGGING_MODE_TAGGED"
+   }
+  }
+ ]
+}
+
+### show vlan brief
+{
+ "ev": "ev:SHOW:show_vlan_brief@2026-12-23T13:23:22.672511Z",
+ "output": "+-----------+--------------+------------+----------------+-------------+-----------------------+\n|   VLAN ID | IP Address   | Ports      | Port Tagging   | Proxy ARP   | DHCP Helper Address   |\n+===========+==============+============+================+=============+=======================+\n|       100 |              | Ethernet12 | tagged         | disabled    |                       |\n+-----------+--------------+------------+----------------+-------------+-----------------------+\n",
+ "truncated": false
+}
+
+$ docker ps --format '{{.Names}} {{.Status}}' | grep -E '^(swss|syncd|bgp|database) '; docker exec swss supervisorctl status | grep -E '(mgrd|orchagent|portsyncd) '
+[exit 0]
+bgp Up 32 seconds
+syncd Up 36 seconds
+swss Up 38 seconds
+database Up 42 seconds
+buffermgrd                       RUNNING   pid 134, uptime 0:00:23
+coppmgrd                         RUNNING   pid 98, uptime 0:00:28
+fabricmgrd                       RUNNING   pid 125, uptime 0:00:23
+intfmgrd                         RUNNING   pid 124, uptime 0:00:23
+nbrmgrd                          RUNNING   pid 155, uptime 0:00:23
+orchagent                        RUNNING   pid 52, uptime 0:00:30
+portmgrd                         RUNNING   pid 128, uptime 0:00:23
+portsyncd                        RUNNING   pid 49, uptime 0:00:33
+tunnelmgrd                       RUNNING   pid 185, uptime 0:00:23
+vlanmgrd                         RUNNING   pid 123, uptime 0:00:23
+vrfmgrd                          RUNNING   pid 145, uptime 0:00:23
+vxlanmgrd                        RUNNING   pid 163, uptime 0:00:23
+
+### syslog Ethernet12 before inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:07.359980Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:07.360717Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:07.362014Z",
+   "sev": "ERR",
+   "msg": ":- setHostIntfsStripTag: Failed to set SAI_HOSTIF_VLAN_TAG_KEEP to host interface Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:07.362019Z",
+   "sev": "NOTICE",
+   "msg": ":- setHostIntfsStripTag: Set SAI_HOSTIF_VLAN_TAG_KEEP to host interface: Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:07.362026Z",
+   "sev": "NOTICE",
+   "msg": ":- addBridgePort: Add bridge port Ethernet12 to default 1Q bridge"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:07.362517Z",
+   "sev": "NOTICE",
+   "msg": ":- addVlanMember: Add member Ethernet12 to VLAN Vlan100 vid:100 pid100000000003d"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:07.356988Z",
+   "sev": "NOTICE",
+   "msg": "message repeated 6 times: [ :- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14]"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:22.399035Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:22.400283Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:22.402296Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  }
+ ],
+ "total_matches": 234
+}
+
+## inject
+
+$ sudo config vlan member del 100 Ethernet12
+[exit 0]
+
+## after
+
+### trace port Ethernet12
+{
+ "layers": {
+  "CONFIG_DB": {
+   "ev": "ev:CONFIG_DB:PORT|Ethernet12@2026-12-23T13:23:38.373705Z",
+   "key": "PORT|Ethernet12",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/12",
+    "index": "3",
+    "lanes": "37,38,39,40",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300"
+   }
+  },
+  "APPL_DB": {
+   "ev": "ev:APPL_DB:PORT_TABLE:Ethernet12@2026-12-23T13:23:38.393772Z",
+   "key": "PORT_TABLE:Ethernet12",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/12",
+    "index": "3",
+    "lanes": "37,38,39,40",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300",
+    "oper_status": "down",
+    "flap_count": "0",
+    "description": ""
+   }
+  },
+  "STATE_DB": {
+   "ev": "ev:STATE_DB:PORT_TABLE|Ethernet12@2026-12-23T13:23:38.410013Z",
+   "key": "PORT_TABLE|Ethernet12",
+   "exists": true,
+   "fields": {
+    "state": "ok",
+    "netdev_oper_status": "up",
+    "admin_status": "up",
+    "mtu": "9100",
+    "supported_speeds": "",
+    "host_tx_ready": "false"
+   }
+  },
+  "PORT_OID": {
+   "ev": "ev:COUNTERS_DB:COUNTERS_PORT_NAME_MAP:Ethernet12@2026-12-23T13:23:38.425245Z",
+   "value": "oid:0x100000000003d"
+  },
+  "ASIC_DB": {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003d@2026-12-23T13:23:38.446192Z",
+   "key": "ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003d",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL",
+    "SAI_PORT_ATTR_HW_LANE_LIST": "4:37,38,39,40",
+    "SAI_PORT_ATTR_SPEED": "40000",
+    "SAI_PORT_ATTR_HOST_TX_SIGNAL_ENABLE": "false",
+    "SAI_PORT_ATTR_MTU": "9122",
+    "SAI_PORT_ATTR_ADMIN_STATE": "true"
+   },
+   "as_db_fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "speed": "40000"
+   }
+  }
+ },
+ "differs": {}
+}
+
+### CONFIG_DB VLAN*
+{
+ "list": {
+  "ev": "ev:CONFIG_DB:KEYS_VLAN*@2026-12-23T13:23:38.462688Z",
+  "keys": [
+   "VLAN|Vlan100"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:CONFIG_DB:VLAN|Vlan100@2026-12-23T13:23:38.477689Z",
+   "exists": true,
+   "fields": {
+    "vlanid": "100"
+   }
+  }
+ ]
+}
+
+### APPL_DB VLAN*
+{
+ "list": {
+  "ev": "ev:APPL_DB:KEYS_VLAN*@2026-12-23T13:23:38.493740Z",
+  "keys": [
+   "VLAN_TABLE:Vlan100"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:APPL_DB:VLAN_TABLE:Vlan100@2026-12-23T13:23:38.510038Z",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "mac": "22:13:1a:f1:72:f5",
+    "host_ifname": ""
+   }
+  }
+ ]
+}
+
+### STATE_DB VLAN*
+{
+ "list": {
+  "ev": "ev:STATE_DB:KEYS_VLAN*@2026-12-23T13:23:38.525295Z",
+  "keys": [
+   "VLAN_TABLE|Vlan100"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:STATE_DB:VLAN_TABLE|Vlan100@2026-12-23T13:23:38.539545Z",
+   "exists": true,
+   "fields": {
+    "state": "ok"
+   }
+  }
+ ]
+}
+
+### ASIC_DB ASIC_STATE:SAI_OBJECT_TYPE_VLAN*
+{
+ "list": {
+  "ev": "ev:ASIC_DB:KEYS_ASIC_STATE:SAI_OBJECT_TYPE_VLAN*@2026-12-23T13:23:38.553491Z",
+  "keys": [
+   "ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x26000000000027",
+   "ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x2600000000060a"
+  ],
+  "more": 0
+ },
+ "hashes": [
+  {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x26000000000027@2026-12-23T13:23:38.569770Z",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL"
+   }
+  },
+  {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_VLAN:oid:0x2600000000060a@2026-12-23T13:23:38.585838Z",
+   "exists": true,
+   "fields": {
+    "SAI_VLAN_ATTR_VLAN_ID": "100"
+   }
+  }
+ ]
+}
+
+### show vlan brief
+{
+ "ev": "ev:SHOW:show_vlan_brief@2026-12-23T13:23:38.601323Z",
+ "output": "+-----------+--------------+---------+----------------+-------------+-----------------------+\n|   VLAN ID | IP Address   | Ports   | Port Tagging   | Proxy ARP   | DHCP Helper Address   |\n+===========+==============+=========+================+=============+=======================+\n|       100 |              |         |                | disabled    |                       |\n+-----------+--------------+---------+----------------+-------------+-----------------------+\n",
+ "truncated": false
+}
+
+$ docker ps --format '{{.Names}} {{.Status}}' | grep -E '^(swss|syncd|bgp|database) '; docker exec swss supervisorctl status | grep -E '(mgrd|orchagent|portsyncd) '
+[exit 0]
+bgp Up 48 seconds
+syncd Up 52 seconds
+swss Up 54 seconds
+database Up 58 seconds
+buffermgrd                       RUNNING   pid 134, uptime 0:00:39
+coppmgrd                         RUNNING   pid 98, uptime 0:00:44
+fabricmgrd                       RUNNING   pid 125, uptime 0:00:39
+intfmgrd                         RUNNING   pid 124, uptime 0:00:39
+nbrmgrd                          RUNNING   pid 155, uptime 0:00:39
+orchagent                        RUNNING   pid 52, uptime 0:00:46
+portmgrd                         RUNNING   pid 128, uptime 0:00:39
+portsyncd                        RUNNING   pid 49, uptime 0:00:49
+tunnelmgrd                       RUNNING   pid 185, uptime 0:00:39
+vlanmgrd                         RUNNING   pid 123, uptime 0:00:39
+vrfmgrd                          RUNNING   pid 145, uptime 0:00:39
+vxlanmgrd                        RUNNING   pid 163, uptime 0:00:39
+
+### syslog since inject (last 60)
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.330012Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.329642Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.331031Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.336088Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 type:tun flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.336055Z",
+   "sev": "NOTICE",
+   "msg": "message repeated 2 times: [ :- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14]"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.336122Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_DELLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.336800Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.336819Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.337108Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.337120Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:17 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.337539Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.337509Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:0 type:tun flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.338278Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:kernel@2026-12-23T13:23:23.338700Z",
+   "sev": "INFO",
+   "msg": "[   58.374801] Ethernet12: left allmulticast mode"
+  },
+  {
+   "ev": "ev:SYSLOG:kernel@2026-12-23T13:23:23.338716Z",
+   "sev": "INFO",
+   "msg": "[   58.374850] Ethernet12: left promiscuous mode"
+  },
+  {
+   "ev": "ev:SYSLOG:kernel@2026-12-23T13:23:23.338726Z",
+   "sev": "INFO",
+   "msg": "[   58.374934] Bridge: port 2(Ethernet12) entered disabled state"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.339316Z",
+   "sev": "ERR",
+   "msg": "message repeated 12 times: [ :- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE]"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.340130Z",
+   "sev": "NOTICE",
+   "msg": ":- removeVlanMember: Remove member Ethernet12 from VLAN Vlan100 lid:64 vmid:2700000000060c"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.340177Z",
+   "sev": "NOTICE",
+   "msg": ":- flushFdbEntries: flush key: SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000, fields: 3"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.340389Z",
+   "sev": "NOTICE",
+   "msg": ":- recordFlushFdbEntries: flush key: SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000, fields: 3"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.340930Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: processing consolidated fdb flush event of type: SAI_FDB_ENTRY_TYPE_DYNAMIC"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.340711Z",
+   "sev": "NOTICE",
+   "msg": ":- flushFdbEntries: generating fdb flush notifications"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.340716Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: processing consolidated fdb flush event of type: SAI_FDB_ENTRY_TYPE_DYNAMIC"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.340810Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: fdb flush took 0.000093 sec"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.341012Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: fdb flush took 0.000082 sec"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.341231Z",
+   "sev": "NOTICE",
+   "msg": ":- processFdbFlush: fdb flush succeeded, updating redis database"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.341367Z",
+   "sev": "NOTICE",
+   "msg": ":- processFlushEvent: received a flush port fdb event, portVid = oid:0x3a00000000060b, bvId = oid:0x2600000000060a"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.341536Z",
+   "sev": "NOTICE",
+   "msg": ":- processFlushEvent: pattern ASIC_STATE:SAI_OBJECT_TYPE_FDB_ENTRY:*oid:0x2600000000060a*, portStr oid:0x3a00000000060b"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342169Z",
+   "sev": "ERR",
+   "msg": ":- meta_sai_validate_oid: object key SAI_OBJECT_TYPE_HOSTIF:oid:0xd00000000059d doesn't exist"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342209Z",
+   "sev": "ERR",
+   "msg": ":- setHostIntfsStripTag: Failed to set SAI_HOSTIF_VLAN_TAG_STRIP to host interface Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342211Z",
+   "sev": "NOTICE",
+   "msg": ":- handleSaiSetStatus: Returning success for set operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_ITEM_NOT_FOUND"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342212Z",
+   "sev": "NOTICE",
+   "msg": ":- setHostIntfsStripTag: Set SAI_HOSTIF_VLAN_TAG_STRIP to host interface: Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342222Z",
+   "sev": "NOTICE",
+   "msg": ":- flushFdbEntries: flush key: SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000, fields: 2"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342224Z",
+   "sev": "NOTICE",
+   "msg": ":- recordFlushFdbEntries: flush key: SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000, fields: 2"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.342323Z",
+   "sev": "NOTICE",
+   "msg": ":- flushFdbEntries: generating fdb flush notifications"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.342514Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: processing consolidated fdb flush event of type: SAI_FDB_ENTRY_TYPE_DYNAMIC"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.342820Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: fdb flush took 0.000303 sec"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.342938Z",
+   "sev": "NOTICE",
+   "msg": ":- processFdbFlush: fdb flush succeeded, updating redis database"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.343066Z",
+   "sev": "NOTICE",
+   "msg": ":- processFlushEvent: received a flush port fdb event, portVid = oid:0x3a00000000060b, bvId = oid:0x0"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.343160Z",
+   "sev": "NOTICE",
+   "msg": ":- processFlushEvent: pattern ASIC_STATE:SAI_OBJECT_TYPE_FDB_ENTRY:*, portStr oid:0x3a00000000060b"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.343057Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: processing consolidated fdb flush event of type: SAI_FDB_ENTRY_TYPE_DYNAMIC"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.343136Z",
+   "sev": "NOTICE",
+   "msg": ":- meta_sai_on_fdb_flush_event_consolidated: fdb flush took 0.000078 sec"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.343760Z",
+   "sev": "NOTICE",
+   "msg": ":- removeBridgePort: Remove bridge port Ethernet12 from default 1Q bridge"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.589259Z",
+   "sev": "NOTICE",
+   "msg": ":- get: get switch attr: SAI_SWITCH_ATTR_PRE_INGRESS_ACL"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.589378Z",
+   "sev": "WARNING",
+   "msg": ":- get: SAI_SWITCH_ATTR_PRE_INGRESS_ACL not implemented on oid:0x2100000000"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.761819Z",
+   "sev": "NOTICE",
+   "msg": ":- get: get switch attr: SAI_SWITCH_ATTR_FDB_AGING_TIME"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:24.687496Z",
+   "sev": "ERR",
+   "msg": ":- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE"
+  }
+ ]
+}
+
+### syslog ERR since inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.339316Z",
+   "sev": "ERR",
+   "msg": "message repeated 12 times: [ :- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE]"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342169Z",
+   "sev": "ERR",
+   "msg": ":- meta_sai_validate_oid: object key SAI_OBJECT_TYPE_HOSTIF:oid:0xd00000000059d doesn't exist"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342209Z",
+   "sev": "ERR",
+   "msg": ":- setHostIntfsStripTag: Failed to set SAI_HOSTIF_VLAN_TAG_STRIP to host interface Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:24.687496Z",
+   "sev": "ERR",
+   "msg": ":- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE"
+  }
+ ],
+ "total_matches": 1397
+}
+
+### syslog Ethernet12 since inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.330012Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.329642Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.331031Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.336088Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 type:tun flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.336055Z",
+   "sev": "NOTICE",
+   "msg": "message repeated 2 times: [ :- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14]"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.336122Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_DELLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.336800Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.336819Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.337108Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.337120Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:17 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:37 flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:23:23.337539Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet12, ifflags: 0x11043, ifindex: 14"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.337509Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet12 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:14 master:0 type:tun flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:23:23.338278Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet12(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:kernel@2026-12-23T13:23:23.338700Z",
+   "sev": "INFO",
+   "msg": "[   58.374801] Ethernet12: left allmulticast mode"
+  },
+  {
+   "ev": "ev:SYSLOG:kernel@2026-12-23T13:23:23.338716Z",
+   "sev": "INFO",
+   "msg": "[   58.374850] Ethernet12: left promiscuous mode"
+  },
+  {
+   "ev": "ev:SYSLOG:kernel@2026-12-23T13:23:23.338726Z",
+   "sev": "INFO",
+   "msg": "[   58.374934] Bridge: port 2(Ethernet12) entered disabled state"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.340130Z",
+   "sev": "NOTICE",
+   "msg": ":- removeVlanMember: Remove member Ethernet12 from VLAN Vlan100 lid:64 vmid:2700000000060c"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342209Z",
+   "sev": "ERR",
+   "msg": ":- setHostIntfsStripTag: Failed to set SAI_HOSTIF_VLAN_TAG_STRIP to host interface Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.342212Z",
+   "sev": "NOTICE",
+   "msg": ":- setHostIntfsStripTag: Set SAI_HOSTIF_VLAN_TAG_STRIP to host interface: Ethernet12"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:23:23.343760Z",
+   "sev": "NOTICE",
+   "msg": ":- removeBridgePort: Remove bridge port Ethernet12 from default 1Q bridge"
+  }
+ ],
+ "total_matches": 254
+}
+
+### swss.rec since inject (last 40)
+{
+ "records": [
+  {
+   "ev": "ev:SWSS_REC:VLAN_MEMBER_TABLE:Vlan100:Ethernet12|DEL@2026-12-23T13:23:23.339534Z",
+   "record": "VLAN_MEMBER_TABLE:Vlan100:Ethernet12|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:ROUTE_TABLE:::/0|DEL@2026-12-23T13:23:23.352086Z",
+   "record": "ROUTE_TABLE:::/0|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:ROUTE_TABLE:fe80::/64|DEL@2026-12-23T13:23:23.352125Z",
+   "record": "ROUTE_TABLE:fe80::/64|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:ROUTE_TABLE:0.0.0.0/0|DEL@2026-12-23T13:23:23.352128Z",
+   "record": "ROUTE_TABLE:0.0.0.0/0|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet120:10.0.0.61|DEL@2026-12-23T13:23:30.047442Z",
+   "record": "NEIGH_TABLE:Ethernet120:10.0.0.61|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet124:10.0.0.63|DEL@2026-12-23T13:23:30.047521Z",
+   "record": "NEIGH_TABLE:Ethernet124:10.0.0.63|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet108:10.0.0.55|DEL@2026-12-23T13:23:30.047726Z",
+   "record": "NEIGH_TABLE:Ethernet108:10.0.0.55|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet112:10.0.0.57|DEL@2026-12-23T13:23:30.047741Z",
+   "record": "NEIGH_TABLE:Ethernet112:10.0.0.57|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet116:10.0.0.59|DEL@2026-12-23T13:23:30.047743Z",
+   "record": "NEIGH_TABLE:Ethernet116:10.0.0.59|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet104:10.0.0.53|DEL@2026-12-23T13:23:30.047962Z",
+   "record": "NEIGH_TABLE:Ethernet104:10.0.0.53|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet100:10.0.0.51|DEL@2026-12-23T13:23:30.048042Z",
+   "record": "NEIGH_TABLE:Ethernet100:10.0.0.51|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet20:10.0.0.11|DEL@2026-12-23T13:23:30.048206Z",
+   "record": "NEIGH_TABLE:Ethernet20:10.0.0.11|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet16:10.0.0.9|DEL@2026-12-23T13:23:30.048481Z",
+   "record": "NEIGH_TABLE:Ethernet16:10.0.0.9|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet0:10.0.0.1|DEL@2026-12-23T13:23:30.048566Z",
+   "record": "NEIGH_TABLE:Ethernet0:10.0.0.1|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet24:10.0.0.13|DEL@2026-12-23T13:23:30.079414Z",
+   "record": "NEIGH_TABLE:Ethernet24:10.0.0.13|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet28:10.0.0.15|DEL@2026-12-23T13:23:30.079743Z",
+   "record": "NEIGH_TABLE:Ethernet28:10.0.0.15|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet32:10.0.0.17|DEL@2026-12-23T13:23:30.113252Z",
+   "record": "NEIGH_TABLE:Ethernet32:10.0.0.17|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet4:10.0.0.3|DEL@2026-12-23T13:23:30.144367Z",
+   "record": "NEIGH_TABLE:Ethernet4:10.0.0.3|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet36:10.0.0.19|DEL@2026-12-23T13:23:30.145019Z",
+   "record": "NEIGH_TABLE:Ethernet36:10.0.0.19|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet40:10.0.0.21|DEL@2026-12-23T13:23:30.176401Z",
+   "record": "NEIGH_TABLE:Ethernet40:10.0.0.21|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet48:10.0.0.25|DEL@2026-12-23T13:23:30.209243Z",
+   "record": "NEIGH_TABLE:Ethernet48:10.0.0.25|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet44:10.0.0.23|DEL@2026-12-23T13:23:30.210023Z",
+   "record": "NEIGH_TABLE:Ethernet44:10.0.0.23|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet52:10.0.0.27|DEL@2026-12-23T13:23:30.240835Z",
+   "record": "NEIGH_TABLE:Ethernet52:10.0.0.27|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet56:10.0.0.29|DEL@2026-12-23T13:23:30.241017Z",
+   "record": "NEIGH_TABLE:Ethernet56:10.0.0.29|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet60:10.0.0.31|DEL@2026-12-23T13:23:30.272010Z",
+   "record": "NEIGH_TABLE:Ethernet60:10.0.0.31|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet64:10.0.0.33|DEL@2026-12-23T13:23:30.304730Z",
+   "record": "NEIGH_TABLE:Ethernet64:10.0.0.33|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet72:10.0.0.37|DEL@2026-12-23T13:23:30.336277Z",
+   "record": "NEIGH_TABLE:Ethernet72:10.0.0.37|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet68:10.0.0.35|DEL@2026-12-23T13:23:30.338060Z",
+   "record": "NEIGH_TABLE:Ethernet68:10.0.0.35|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet8:10.0.0.5|DEL@2026-12-23T13:23:30.367894Z",
+   "record": "NEIGH_TABLE:Ethernet8:10.0.0.5|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet76:10.0.0.39|DEL@2026-12-23T13:23:30.368693Z",
+   "record": "NEIGH_TABLE:Ethernet76:10.0.0.39|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet84:10.0.0.43|DEL@2026-12-23T13:23:30.399634Z",
+   "record": "NEIGH_TABLE:Ethernet84:10.0.0.43|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet80:10.0.0.41|DEL@2026-12-23T13:23:30.399864Z",
+   "record": "NEIGH_TABLE:Ethernet80:10.0.0.41|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet88:10.0.0.45|DEL@2026-12-23T13:23:30.431390Z",
+   "record": "NEIGH_TABLE:Ethernet88:10.0.0.45|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet92:10.0.0.47|DEL@2026-12-23T13:23:30.431429Z",
+   "record": "NEIGH_TABLE:Ethernet92:10.0.0.47|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet96:10.0.0.49|DEL@2026-12-23T13:23:30.463450Z",
+   "record": "NEIGH_TABLE:Ethernet96:10.0.0.49|DEL"
+  }
+ ],
+ "error": null
+}
+
+### sairedis.rec since inject (last 40)
+{
+ "records": [
+  {
+   "ev": "ev:SAIREDIS_REC:r|SAI_OBJECT_TYPE_VLAN_MEMBER:oid:0x2700000000060c@2026-12-23T13:23:23.339632Z",
+   "record": "r|SAI_OBJECT_TYPE_VLAN_MEMBER:oid:0x2700000000060c"
+  },
+  {
+   "ev": "ev:SAIREDIS_REC:f|SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000@2026-12-23T13:23:23.340398Z",
+   "record": "f|SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000|SAI_FDB_FLUSH_ATTR_BRIDGE_PORT_ID=oid:0x3a00000000060b|SAI_FDB_FLUSH_ATTR_BV_ID=oid:0x2600000000060a|SAI_FDB_FLUSH_ATTR_ENTRY_TYPE=SAI_FDB_FLUSH_ENTRY_TYPE_DYNAMIC"
+  },
+  {
+   "ev": "ev:SAIREDIS_REC:f|SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000@2026-12-23T13:23:23.342228Z",
+   "record": "f|SAI_OBJECT_TYPE_FDB_FLUSH:oid:0x21000000000000|SAI_FDB_FLUSH_ATTR_BRIDGE_PORT_ID=oid:0x3a00000000060b|SAI_FDB_FLUSH_ATTR_ENTRY_TYPE=SAI_FDB_FLUSH_ENTRY_TYPE_DYNAMIC"
+  },
+  {
+   "ev": "ev:SAIREDIS_REC:r|SAI_OBJECT_TYPE_BRIDGE_PORT:oid:0x3a00000000060b@2026-12-23T13:23:23.343421Z",
+   "record": "r|SAI_OBJECT_TYPE_BRIDGE_PORT:oid:0x3a00000000060b"
+  },
+  {
+   "ev": "ev:SAIREDIS_REC:S|SAI_OBJECT_TYPE_ROUTE_ENTRY@2026-12-23T13:23:23.352185Z",
+   "record": "S|SAI_OBJECT_TYPE_ROUTE_ENTRY||{\"dest\":\"0.0.0.0/0\",\"switch_id\":\"oid:0x21000000000000\",\"vr\":\"oid:0x3000000000002\"}|SAI_ROUTE_ENTRY_ATTR_PACKET_ACTION=SAI_PACKET_ACTION_DROP||{\"dest\":\"0.0.0.0/0\",\"switch_id\":\"oid:0x21000000000000\",\"vr\":\"oid:0x3000000000002\"}|SAI_ROUTE_ENTRY_ATTR_NEXT_HOP_ID=oid:0x0||{\"dest\":\"::/0\",\"switch_id\":\"oid:0x21000000000000\",\"vr\":\"oid:0x3000000000002\"}|SAI_ROUTE_ENTRY_ATTR_PACKET_ACTION=SAI_PACKET_ACTION_DROP||{\"dest\":\"::/0\",\"switch_id\":\"oid:0x21000000000000\",\"vr\":\"oid:0x300"
+  },
+  {
+   "ev": "ev:SAIREDIS_REC:g|SAI_OBJECT_TYPE_SWITCH:oid:0x21000000000000@2026-12-23T13:23:23.587143Z",
+   "record": "g|SAI_OBJECT_TYPE_SWITCH:oid:0x21000000000000|SAI_SWITCH_ATTR_PRE_INGRESS_ACL=oid:0x0"
+  }
+ ],
+ "error": null
+}

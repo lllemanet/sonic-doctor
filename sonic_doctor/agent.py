@@ -1,0 +1,87 @@
+import asyncio, json, os, re, sys, time, pathlib
+from mcp import Client, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from .llm import complete
+
+SYSTEM = """You diagnose a SONiC switch. Read its state with the tools; never state a value you did not read.
+Cite evidence IDs exactly as the tools returned them, character for character; never build or shorten one.
+Reply in exactly three blocks:
+<reasoning>at most 5 lines: what you checked, what you ruled out</reasoning>
+<answer>{"root_cause": "...", "stage": "<one stage value>", "evidence": ["ev:..."]}</answer>
+<feedback>which tool output was unclear, too large or missing something; "none" if fine</feedback>
+The "stage" value must be one of: config, portmgrd, intfmgrd, vlanmgrd, portsorch,
+intfsorch, routeorch, qosorch, syncd/SAI, process-down, none.
+Use "config" when every layer applied the intent and the intent itself is the problem.
+When you find no fault, use "none" and start root_cause with "no fault found"."""
+
+# The server needs no API key, so it does not get one.
+ENV = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+SERVER = StdioServerParameters(command=sys.executable, args=["-m", "sonic_doctor.mcp_server"], env=ENV)
+
+CUT_OFF = "[cut off: the reply hit a token limit]"
+
+ID_FORMAT = re.compile(r"^ev:[A-Z_]+:\S+@\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$")
+
+def _loads(text: str):
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None   # plain text: no IDs can be taken from it
+
+def evs(x):
+    """Every value under an "ev" key, at any depth of a tool result."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k == "ev" and isinstance(v, str):
+                yield v
+            else:
+                yield from evs(v)
+    elif isinstance(x, list):
+        for i in x:
+            yield from evs(i)
+
+async def run(question: str, max_steps: int = 8):
+    async with Client(stdio_client(SERVER)) as mcp:
+        tools = [{"name": t.name, "description": t.description or "", "schema": t.input_schema}
+                 for t in (await mcp.list_tools()).tools]
+        messages, seen, calls = [{"role": "user", "content": question}], set(), []
+        for step in range(max_steps):
+            r = complete(SYSTEM, messages, tools, tag=f"step{step}")
+            if r.cut_off:   # do not run a tool call whose arguments may be incomplete
+                return f"{r.text}\n{CUT_OFF}", seen, calls
+            if not r.tool_calls:
+                return r.text, seen, calls
+            messages.append({"role": "assistant", "content":
+                ([{"type": "text", "text": r.text}] if r.text else []) +
+                [{"type": "tool_use", "id": t.id, "name": t.name, "input": t.args}
+                 for t in r.tool_calls]})
+            results = []
+            for t in r.tool_calls:
+                res = await mcp.call_tool(t.name, t.args)
+                out = json.dumps(res.structured_content) if res.structured_content is not None \
+                      else "".join(getattr(c, "text", "") for c in res.content)
+                seen.update(evs(res.structured_content if res.structured_content is not None
+                                else _loads(out)))
+                calls.append({"tool": t.name, "args": t.args, "result": out})
+                results.append({"type": "tool_result", "tool_use_id": t.id,
+                                "content": out, "is_error": bool(res.is_error)})
+            messages.append({"role": "user", "content": results})
+        return "step limit reached", seen, calls
+
+def check(text: str, seen: set) -> dict:
+    cut = {"cut_off": True} if text.endswith(CUT_OFF) else {}
+    m = re.search(r"<answer>(.*?)</answer>", text, re.S)
+    if not m:
+        return {"format_ok": False, **cut}
+    a = json.loads(m.group(1))
+    return {"format_ok": True, **cut, "answer": a,
+            "malformed": sorted(e for e in a.get("evidence", []) if not ID_FORMAT.match(e)),
+            "fabricated": sorted(set(a.get("evidence", [])) - seen)}
+
+if __name__ == "__main__":
+    text, seen, calls = asyncio.run(run(sys.argv[1]))
+    result = check(text, seen)
+    print(text, "\n", json.dumps(result, indent=2))
+    pathlib.Path("runs").mkdir(exist_ok=True)
+    pathlib.Path(f"runs/{time.strftime('%Y%m%dT%H%M%S')}.json").write_text(
+        json.dumps({"question": sys.argv[1], "text": text, "check": result, "calls": calls}, indent=2))

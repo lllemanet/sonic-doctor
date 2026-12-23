@@ -1,0 +1,530 @@
+F07: Invalid speed, CLI bypassed
+What changed: speed 12345 was accepted all the way to ASIC_DB; no layer rejected it. NOT as expected: there is no stop, only a wrong value.
+Fresh overlay, ready after 58 s. Inject at 2026-12-23T13:27:53.107181Z.
+
+## setup
+
+(none)
+
+## before
+
+### trace port Ethernet8
+{
+ "layers": {
+  "CONFIG_DB": {
+   "ev": "ev:CONFIG_DB:PORT|Ethernet8@2026-12-23T13:27:52.793309Z",
+   "key": "PORT|Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300"
+   }
+  },
+  "APPL_DB": {
+   "ev": "ev:APPL_DB:PORT_TABLE:Ethernet8@2026-12-23T13:27:52.810360Z",
+   "key": "PORT_TABLE:Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300",
+    "oper_status": "down",
+    "flap_count": "0",
+    "description": ""
+   }
+  },
+  "STATE_DB": {
+   "ev": "ev:STATE_DB:PORT_TABLE|Ethernet8@2026-12-23T13:27:52.825324Z",
+   "key": "PORT_TABLE|Ethernet8",
+   "exists": true,
+   "fields": {
+    "state": "ok",
+    "netdev_oper_status": "up",
+    "admin_status": "up",
+    "mtu": "9100",
+    "supported_speeds": "",
+    "host_tx_ready": "false"
+   }
+  },
+  "PORT_OID": {
+   "ev": "ev:COUNTERS_DB:COUNTERS_PORT_NAME_MAP:Ethernet8@2026-12-23T13:27:52.842686Z",
+   "value": "oid:0x100000000003c"
+  },
+  "ASIC_DB": {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c@2026-12-23T13:27:52.860181Z",
+   "key": "ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL",
+    "SAI_PORT_ATTR_HW_LANE_LIST": "4:33,34,35,36",
+    "SAI_PORT_ATTR_SPEED": "40000",
+    "SAI_PORT_ATTR_HOST_TX_SIGNAL_ENABLE": "false",
+    "SAI_PORT_ATTR_MTU": "9122",
+    "SAI_PORT_ATTR_ADMIN_STATE": "true"
+   },
+   "as_db_fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "speed": "40000"
+   }
+  }
+ },
+ "differs": {}
+}
+
+$ docker ps --format '{{.Names}} {{.Status}}' | grep -E '^(swss|syncd|bgp|database) '; docker exec swss supervisorctl status | grep -E '(mgrd|orchagent|portsyncd) '
+[exit 0]
+bgp Up 30 seconds
+syncd Up 34 seconds
+swss Up 36 seconds
+database Up 40 seconds
+buffermgrd                       RUNNING   pid 131, uptime 0:00:21
+coppmgrd                         RUNNING   pid 96, uptime 0:00:27
+fabricmgrd                       RUNNING   pid 125, uptime 0:00:21
+intfmgrd                         RUNNING   pid 122, uptime 0:00:21
+nbrmgrd                          RUNNING   pid 143, uptime 0:00:21
+orchagent                        RUNNING   pid 50, uptime 0:00:29
+portmgrd                         RUNNING   pid 129, uptime 0:00:21
+portsyncd                        RUNNING   pid 47, uptime 0:00:31
+tunnelmgrd                       RUNNING   pid 179, uptime 0:00:21
+vlanmgrd                         RUNNING   pid 121, uptime 0:00:21
+vrfmgrd                          RUNNING   pid 138, uptime 0:00:21
+vxlanmgrd                        RUNNING   pid 155, uptime 0:00:21
+
+### syslog Ethernet8 before inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:32.807475Z",
+   "sev": "NOTICE",
+   "msg": ":- addRouterIntfs: Create router interface Ethernet8 MTU 9100"
+  },
+  {
+   "ev": "ev:SYSLOG:bgp#bgpcfgd@2026-12-23T13:27:32.848609Z",
+   "sev": "DEBUG",
+   "msg": "Received message : '('Ethernet8|10.0.0.4/31', 'SET', (('state', 'ok'),))'"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:27:33.002407Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet8, ifflags: 0x1002, ifindex: 13"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:27:33.002384Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet8 admin:0 oper:0 addr:22:13:1a:f1:72:f5 ifindex:13 master:0 type:tun flags:4098"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:27:33.002702Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet8(ok:down) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:27:33.003666Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 MTU to 9100"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:27:33.009721Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet8, ifflags: 0x11043, ifindex: 13"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:27:33.010535Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet8 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:13 master:0 type:tun flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:27:33.010852Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet8(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:27:33.011384Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 admin status to up"
+  }
+ ],
+ "total_matches": 198
+}
+
+## inject
+
+$ sudo sonic-db-cli CONFIG_DB HSET 'PORT|Ethernet8' speed 12345
+[exit 0]
+0
+
+## after
+
+### trace port Ethernet8
+{
+ "layers": {
+  "CONFIG_DB": {
+   "ev": "ev:CONFIG_DB:PORT|Ethernet8@2026-12-23T13:28:08.149539Z",
+   "key": "PORT|Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "12345",
+    "dhcp_rate_limit": "300"
+   }
+  },
+  "APPL_DB": {
+   "ev": "ev:APPL_DB:PORT_TABLE:Ethernet8@2026-12-23T13:28:08.168643Z",
+   "key": "PORT_TABLE:Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "12345",
+    "dhcp_rate_limit": "300",
+    "oper_status": "down",
+    "flap_count": "0",
+    "description": ""
+   }
+  },
+  "STATE_DB": {
+   "ev": "ev:STATE_DB:PORT_TABLE|Ethernet8@2026-12-23T13:28:08.185314Z",
+   "key": "PORT_TABLE|Ethernet8",
+   "exists": true,
+   "fields": {
+    "state": "ok",
+    "netdev_oper_status": "up",
+    "admin_status": "up",
+    "mtu": "9100",
+    "supported_speeds": "",
+    "host_tx_ready": "false"
+   }
+  },
+  "PORT_OID": {
+   "ev": "ev:COUNTERS_DB:COUNTERS_PORT_NAME_MAP:Ethernet8@2026-12-23T13:28:08.200624Z",
+   "value": "oid:0x100000000003c"
+  },
+  "ASIC_DB": {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c@2026-12-23T13:28:08.215019Z",
+   "key": "ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL",
+    "SAI_PORT_ATTR_HW_LANE_LIST": "4:33,34,35,36",
+    "SAI_PORT_ATTR_SPEED": "12345",
+    "SAI_PORT_ATTR_HOST_TX_SIGNAL_ENABLE": "false",
+    "SAI_PORT_ATTR_MTU": "9122",
+    "SAI_PORT_ATTR_ADMIN_STATE": "true"
+   },
+   "as_db_fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "speed": "12345"
+   }
+  }
+ },
+ "differs": {}
+}
+
+$ docker ps --format '{{.Names}} {{.Status}}' | grep -E '^(swss|syncd|bgp|database) '; docker exec swss supervisorctl status | grep -E '(mgrd|orchagent|portsyncd) '
+[exit 0]
+bgp Up 45 seconds
+syncd Up 50 seconds
+swss Up 51 seconds
+database Up 55 seconds
+buffermgrd                       RUNNING   pid 131, uptime 0:00:36
+coppmgrd                         RUNNING   pid 96, uptime 0:00:42
+fabricmgrd                       RUNNING   pid 125, uptime 0:00:36
+intfmgrd                         RUNNING   pid 122, uptime 0:00:36
+nbrmgrd                          RUNNING   pid 143, uptime 0:00:36
+orchagent                        RUNNING   pid 50, uptime 0:00:44
+portmgrd                         RUNNING   pid 129, uptime 0:00:36
+portsyncd                        RUNNING   pid 47, uptime 0:00:46
+tunnelmgrd                       RUNNING   pid 179, uptime 0:00:36
+vlanmgrd                         RUNNING   pid 121, uptime 0:00:36
+vrfmgrd                          RUNNING   pid 138, uptime 0:00:36
+vxlanmgrd                        RUNNING   pid 155, uptime 0:00:36
+
+### syslog since inject (last 60)
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.135661Z",
+   "sev": "ERR",
+   "msg": "message repeated 15 times: [ :- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE]"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.136431Z",
+   "sev": "WARNING",
+   "msg": ":- parsePortConfig: Unknown field(dhcp_rate_limit): skipping ..."
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.137992Z",
+   "sev": "NOTICE",
+   "msg": ":- doPortTask: Set port Ethernet8 speed to 12345"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:27:53.139056Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 MTU to 9100"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.139597Z",
+   "sev": "NOTICE",
+   "msg": ":- doPortTask: Set port Ethernet8 admin status to "
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:27:53.140977Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 admin status to up"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:54.151325Z",
+   "sev": "ERR",
+   "msg": ":- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:27:54.400796Z",
+   "sev": "NOTICE",
+   "msg": "message repeated 6 times: [ :- get: get switch attr: SAI_SWITCH_ATTR_FDB_AGING_TIME]"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:27:55.037038Z",
+   "sev": "NOTICE",
+   "msg": ":- get: get switch attr: SAI_SWITCH_ATTR_PRE_INGRESS_ACL"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:27:55.037052Z",
+   "sev": "WARNING",
+   "msg": ":- get: SAI_SWITCH_ATTR_PRE_INGRESS_ACL not implemented on oid:0x2100000000"
+  },
+  {
+   "ev": "ev:SYSLOG:dhclient@2026-12-23T13:27:55.069548Z",
+   "sev": "INFO",
+   "msg": "XMT: Solicit on eth0, interval 33200ms."
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:27:55.402100Z",
+   "sev": "NOTICE",
+   "msg": ":- get: get switch attr: SAI_SWITCH_ATTR_FDB_AGING_TIME"
+  }
+ ]
+}
+
+### syslog ERR since inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.135661Z",
+   "sev": "ERR",
+   "msg": "message repeated 15 times: [ :- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE]"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:54.151325Z",
+   "sev": "ERR",
+   "msg": ":- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE"
+  }
+ ],
+ "total_matches": 1391
+}
+
+### syslog Ethernet8 since inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.137992Z",
+   "sev": "NOTICE",
+   "msg": ":- doPortTask: Set port Ethernet8 speed to 12345"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:27:53.139056Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 MTU to 9100"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:27:53.139597Z",
+   "sev": "NOTICE",
+   "msg": ":- doPortTask: Set port Ethernet8 admin status to "
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:27:53.140977Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 admin status to up"
+  }
+ ],
+ "total_matches": 202
+}
+
+### swss.rec since inject (last 40)
+{
+ "records": [
+  {
+   "ev": "ev:SWSS_REC:PORT_TABLE:Ethernet8|SET@2026-12-23T13:27:53.136256Z",
+   "record": "PORT_TABLE:Ethernet8|SET|alias:fortyGigE0/8|index:2|lanes:33,34,35,36|speed:12345|dhcp_rate_limit:300"
+  },
+  {
+   "ev": "ev:SWSS_REC:PORT_TABLE:Ethernet8|SET@2026-12-23T13:27:53.140176Z",
+   "record": "PORT_TABLE:Ethernet8|SET|mtu:9100"
+  },
+  {
+   "ev": "ev:SWSS_REC:PORT_TABLE:Ethernet8|SET@2026-12-23T13:27:53.141133Z",
+   "record": "PORT_TABLE:Ethernet8|SET|admin_status:up"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet0:10.0.0.1|DEL@2026-12-23T13:28:01.833187Z",
+   "record": "NEIGH_TABLE:Ethernet0:10.0.0.1|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet100:10.0.0.51|DEL@2026-12-23T13:28:02.056903Z",
+   "record": "NEIGH_TABLE:Ethernet100:10.0.0.51|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet104:10.0.0.53|DEL@2026-12-23T13:28:02.122069Z",
+   "record": "NEIGH_TABLE:Ethernet104:10.0.0.53|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet64:10.0.0.33|DEL@2026-12-23T13:28:02.153149Z",
+   "record": "NEIGH_TABLE:Ethernet64:10.0.0.33|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet68:10.0.0.35|DEL@2026-12-23T13:28:02.153521Z",
+   "record": "NEIGH_TABLE:Ethernet68:10.0.0.35|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet44:10.0.0.23|DEL@2026-12-23T13:28:02.153848Z",
+   "record": "NEIGH_TABLE:Ethernet44:10.0.0.23|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet32:10.0.0.17|DEL@2026-12-23T13:28:02.153868Z",
+   "record": "NEIGH_TABLE:Ethernet32:10.0.0.17|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet28:10.0.0.15|DEL@2026-12-23T13:28:02.154000Z",
+   "record": "NEIGH_TABLE:Ethernet28:10.0.0.15|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet36:10.0.0.19|DEL@2026-12-23T13:28:02.154102Z",
+   "record": "NEIGH_TABLE:Ethernet36:10.0.0.19|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet24:10.0.0.13|DEL@2026-12-23T13:28:02.154225Z",
+   "record": "NEIGH_TABLE:Ethernet24:10.0.0.13|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet16:10.0.0.9|DEL@2026-12-23T13:28:02.154465Z",
+   "record": "NEIGH_TABLE:Ethernet16:10.0.0.9|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet20:10.0.0.11|DEL@2026-12-23T13:28:02.154637Z",
+   "record": "NEIGH_TABLE:Ethernet20:10.0.0.11|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet124:10.0.0.63|DEL@2026-12-23T13:28:02.154793Z",
+   "record": "NEIGH_TABLE:Ethernet124:10.0.0.63|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet120:10.0.0.61|DEL@2026-12-23T13:28:02.154953Z",
+   "record": "NEIGH_TABLE:Ethernet120:10.0.0.61|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet56:10.0.0.29|DEL@2026-12-23T13:28:02.155078Z",
+   "record": "NEIGH_TABLE:Ethernet56:10.0.0.29|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet52:10.0.0.27|DEL@2026-12-23T13:28:02.155318Z",
+   "record": "NEIGH_TABLE:Ethernet52:10.0.0.27|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet48:10.0.0.25|DEL@2026-12-23T13:28:02.155673Z",
+   "record": "NEIGH_TABLE:Ethernet48:10.0.0.25|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet40:10.0.0.21|DEL@2026-12-23T13:28:02.155851Z",
+   "record": "NEIGH_TABLE:Ethernet40:10.0.0.21|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet4:10.0.0.3|DEL@2026-12-23T13:28:02.155977Z",
+   "record": "NEIGH_TABLE:Ethernet4:10.0.0.3|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet12:10.0.0.7|DEL@2026-12-23T13:28:02.156179Z",
+   "record": "NEIGH_TABLE:Ethernet12:10.0.0.7|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet116:10.0.0.59|DEL@2026-12-23T13:28:02.156367Z",
+   "record": "NEIGH_TABLE:Ethernet116:10.0.0.59|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet112:10.0.0.57|DEL@2026-12-23T13:28:02.156451Z",
+   "record": "NEIGH_TABLE:Ethernet112:10.0.0.57|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet108:10.0.0.55|DEL@2026-12-23T13:28:02.156546Z",
+   "record": "NEIGH_TABLE:Ethernet108:10.0.0.55|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet76:10.0.0.39|DEL@2026-12-23T13:28:02.185841Z",
+   "record": "NEIGH_TABLE:Ethernet76:10.0.0.39|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet72:10.0.0.37|DEL@2026-12-23T13:28:02.186469Z",
+   "record": "NEIGH_TABLE:Ethernet72:10.0.0.37|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet8:10.0.0.5|DEL@2026-12-23T13:28:02.187000Z",
+   "record": "NEIGH_TABLE:Ethernet8:10.0.0.5|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet80:10.0.0.41|DEL@2026-12-23T13:28:02.217688Z",
+   "record": "NEIGH_TABLE:Ethernet80:10.0.0.41|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet88:10.0.0.45|DEL@2026-12-23T13:28:02.217731Z",
+   "record": "NEIGH_TABLE:Ethernet88:10.0.0.45|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet84:10.0.0.43|DEL@2026-12-23T13:28:02.218164Z",
+   "record": "NEIGH_TABLE:Ethernet84:10.0.0.43|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet92:10.0.0.47|DEL@2026-12-23T13:28:02.249216Z",
+   "record": "NEIGH_TABLE:Ethernet92:10.0.0.47|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet96:10.0.0.49|DEL@2026-12-23T13:28:02.249771Z",
+   "record": "NEIGH_TABLE:Ethernet96:10.0.0.49|DEL"
+  },
+  {
+   "ev": "ev:SWSS_REC:NEIGH_TABLE:Ethernet60:10.0.0.31|DEL@2026-12-23T13:28:03.113651Z",
+   "record": "NEIGH_TABLE:Ethernet60:10.0.0.31|DEL"
+  }
+ ],
+ "error": null
+}
+
+### sairedis.rec since inject (last 40)
+{
+ "records": [
+  {
+   "ev": "ev:SAIREDIS_REC:s|SAI_OBJECT_TYPE_PORT:oid:0x100000000003c@2026-12-23T13:27:53.137592Z",
+   "record": "s|SAI_OBJECT_TYPE_PORT:oid:0x100000000003c|SAI_PORT_ATTR_SPEED=12345"
+  },
+  {
+   "ev": "ev:SAIREDIS_REC:g|SAI_OBJECT_TYPE_SWITCH:oid:0x21000000000000@2026-12-23T13:27:55.036082Z",
+   "record": "g|SAI_OBJECT_TYPE_SWITCH:oid:0x21000000000000|SAI_SWITCH_ATTR_PRE_INGRESS_ACL=oid:0x0"
+  }
+ ],
+ "error": null
+}

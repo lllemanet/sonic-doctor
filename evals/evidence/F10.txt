@@ -1,0 +1,604 @@
+F10: swss stopped, then a config change
+What changed: swss, syncd and bgp containers stopped; CONFIG_DB mtu 1500, APPL_DB and below stay 9100. As expected.
+Fresh overlay, ready after 58 s. Inject at 2026-12-23T13:32:21.993876Z.
+
+## setup
+
+(none)
+
+## before
+
+### trace port Ethernet8
+{
+ "layers": {
+  "CONFIG_DB": {
+   "ev": "ev:CONFIG_DB:PORT|Ethernet8@2026-12-23T13:32:21.675001Z",
+   "key": "PORT|Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300"
+   }
+  },
+  "APPL_DB": {
+   "ev": "ev:APPL_DB:PORT_TABLE:Ethernet8@2026-12-23T13:32:21.691107Z",
+   "key": "PORT_TABLE:Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300",
+    "oper_status": "down",
+    "flap_count": "0",
+    "description": ""
+   }
+  },
+  "STATE_DB": {
+   "ev": "ev:STATE_DB:PORT_TABLE|Ethernet8@2026-12-23T13:32:21.707008Z",
+   "key": "PORT_TABLE|Ethernet8",
+   "exists": true,
+   "fields": {
+    "state": "ok",
+    "netdev_oper_status": "up",
+    "admin_status": "up",
+    "mtu": "9100",
+    "supported_speeds": "",
+    "host_tx_ready": "false"
+   }
+  },
+  "PORT_OID": {
+   "ev": "ev:COUNTERS_DB:COUNTERS_PORT_NAME_MAP:Ethernet8@2026-12-23T13:32:21.723885Z",
+   "value": "oid:0x100000000003c"
+  },
+  "ASIC_DB": {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c@2026-12-23T13:32:21.737654Z",
+   "key": "ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL",
+    "SAI_PORT_ATTR_HW_LANE_LIST": "4:33,34,35,36",
+    "SAI_PORT_ATTR_SPEED": "40000",
+    "SAI_PORT_ATTR_HOST_TX_SIGNAL_ENABLE": "false",
+    "SAI_PORT_ATTR_MTU": "9122",
+    "SAI_PORT_ATTR_ADMIN_STATE": "true"
+   },
+   "as_db_fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "speed": "40000"
+   }
+  }
+ },
+ "differs": {}
+}
+
+$ docker ps --format '{{.Names}} {{.Status}}' | grep -E '^(swss|syncd|bgp|database) '; docker exec swss supervisorctl status | grep -E '(mgrd|orchagent|portsyncd) '
+[exit 0]
+bgp Up 29 seconds
+syncd Up 34 seconds
+swss Up 35 seconds
+database Up 40 seconds
+buffermgrd                       RUNNING   pid 129, uptime 0:00:20
+coppmgrd                         RUNNING   pid 99, uptime 0:00:25
+fabricmgrd                       RUNNING   pid 126, uptime 0:00:20
+intfmgrd                         RUNNING   pid 125, uptime 0:00:20
+nbrmgrd                          RUNNING   pid 145, uptime 0:00:20
+orchagent                        RUNNING   pid 53, uptime 0:00:27
+portmgrd                         RUNNING   pid 128, uptime 0:00:20
+portsyncd                        RUNNING   pid 50, uptime 0:00:30
+tunnelmgrd                       RUNNING   pid 171, uptime 0:00:20
+vlanmgrd                         RUNNING   pid 124, uptime 0:00:20
+vrfmgrd                          RUNNING   pid 137, uptime 0:00:20
+vxlanmgrd                        RUNNING   pid 151, uptime 0:00:20
+
+### syslog Ethernet8 before inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:32:02.100256Z",
+   "sev": "NOTICE",
+   "msg": ":- addRouterIntfs: Create router interface Ethernet8 MTU 9100"
+  },
+  {
+   "ev": "ev:SYSLOG:bgp#bgpcfgd@2026-12-23T13:32:02.159513Z",
+   "sev": "DEBUG",
+   "msg": "Received message : '('Ethernet8|10.0.0.4/31', 'SET', (('state', 'ok'),))'"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:32:02.344336Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet8, ifflags: 0x1002, ifindex: 13"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:32:02.344456Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet8 admin:0 oper:0 addr:22:13:1a:f1:72:f5 ifindex:13 master:0 type:tun flags:4098"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:32:02.345730Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet8(ok:down) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:32:02.346298Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 MTU to 9100"
+  },
+  {
+   "ev": "ev:SYSLOG:syncd#syncd@2026-12-23T13:32:02.356062Z",
+   "sev": "NOTICE",
+   "msg": ":- asyncOnLinkMsg: received RTM_NEWLINK ifname: Ethernet8, ifflags: 0x11043, ifindex: 13"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:32:02.356754Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: nlmsg type:16 key:Ethernet8 admin:1 oper:1 addr:22:13:1a:f1:72:f5 ifindex:13 master:0 type:tun flags:69699"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portsyncd@2026-12-23T13:32:02.357003Z",
+   "sev": "NOTICE",
+   "msg": ":- onMsg: Publish Ethernet8(ok:up) to state db"
+  },
+  {
+   "ev": "ev:SYSLOG:swss#portmgrd@2026-12-23T13:32:02.357495Z",
+   "sev": "NOTICE",
+   "msg": ":- doTask: Configure Ethernet8 admin status to up"
+  }
+ ],
+ "total_matches": 198
+}
+
+## inject
+
+$ sudo systemctl stop swss
+[exit 0]
+$ sudo config interface mtu Ethernet8 1500
+[exit 0]
+
+## after
+
+### trace port Ethernet8
+{
+ "layers": {
+  "CONFIG_DB": {
+   "ev": "ev:CONFIG_DB:PORT|Ethernet8@2026-12-23T13:32:58.688828Z",
+   "key": "PORT|Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "1500",
+    "speed": "40000",
+    "dhcp_rate_limit": "300"
+   }
+  },
+  "APPL_DB": {
+   "ev": "ev:APPL_DB:PORT_TABLE:Ethernet8@2026-12-23T13:32:58.710050Z",
+   "key": "PORT_TABLE:Ethernet8",
+   "exists": true,
+   "fields": {
+    "admin_status": "up",
+    "alias": "fortyGigE0/8",
+    "index": "2",
+    "lanes": "33,34,35,36",
+    "mtu": "9100",
+    "speed": "40000",
+    "dhcp_rate_limit": "300",
+    "oper_status": "down",
+    "flap_count": "0",
+    "description": ""
+   }
+  },
+  "STATE_DB": {
+   "ev": "ev:STATE_DB:PORT_TABLE|Ethernet8@2026-12-23T13:32:58.727735Z",
+   "key": "PORT_TABLE|Ethernet8",
+   "exists": true,
+   "fields": {
+    "state": "ok",
+    "netdev_oper_status": "up",
+    "admin_status": "up",
+    "mtu": "9100",
+    "supported_speeds": "",
+    "host_tx_ready": "false"
+   }
+  },
+  "PORT_OID": {
+   "ev": "ev:COUNTERS_DB:COUNTERS_PORT_NAME_MAP:Ethernet8@2026-12-23T13:32:58.747637Z",
+   "value": "oid:0x100000000003c"
+  },
+  "ASIC_DB": {
+   "ev": "ev:ASIC_DB:ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c@2026-12-23T13:32:58.772115Z",
+   "key": "ASIC_STATE:SAI_OBJECT_TYPE_PORT:oid:0x100000000003c",
+   "exists": true,
+   "fields": {
+    "NULL": "NULL",
+    "SAI_PORT_ATTR_HW_LANE_LIST": "4:33,34,35,36",
+    "SAI_PORT_ATTR_SPEED": "40000",
+    "SAI_PORT_ATTR_HOST_TX_SIGNAL_ENABLE": "false",
+    "SAI_PORT_ATTR_MTU": "9122",
+    "SAI_PORT_ATTR_ADMIN_STATE": "true"
+   },
+   "as_db_fields": {
+    "admin_status": "up",
+    "mtu": "9100",
+    "speed": "40000"
+   }
+  }
+ },
+ "differs": {
+  "mtu": {
+   "CONFIG_DB": "1500",
+   "APPL_DB": "9100",
+   "STATE_DB": "9100",
+   "ASIC_DB": "9100"
+  }
+ }
+}
+
+$ docker ps --format '{{.Names}} {{.Status}}' | grep -E '^(swss|syncd|bgp|database) '; docker exec swss supervisorctl status | grep -E '(mgrd|orchagent|portsyncd) '
+[exit 1]
+database Up About a minute
+Error response from daemon: container c1fd15481375e7921f862c82febe18765a309531cd40ad1baa797b5e3b79e897 is not running
+
+### syslog since inject (last 60)
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.179874Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet36"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.179887Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet4"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.179901Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet40"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.179914Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet44"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.179974Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet48"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.179996Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet52"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180056Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet56"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180097Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet60"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180117Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet64"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180154Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet68"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180175Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet72"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180194Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet76"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180213Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet8"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180232Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet80"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180290Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet84"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180310Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet88"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180329Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet92"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180349Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet96"
+  },
+  {
+   "ev": "ev:SYSLOG:systemd@2026-12-23T13:32:58.688668Z",
+   "sev": "INFO",
+   "msg": "Started featured.service - Feature configuration daemon."
+  },
+  {
+   "ev": "ev:SYSLOG:systemd@2026-12-23T13:32:58.697953Z",
+   "sev": "INFO",
+   "msg": "Started hostcfgd.service - Host config enforcer daemon."
+  },
+  {
+   "ev": "ev:SYSLOG:systemd@2026-12-23T13:32:58.698001Z",
+   "sev": "INFO",
+   "msg": "Started aaastatsd.service - AAA Statistics Collection daemon."
+  },
+  {
+   "ev": "ev:SYSLOG:systemd@2026-12-23T13:32:58.716058Z",
+   "sev": "INFO",
+   "msg": "Starting rasdaemon.service - RAS daemon to log the RAS events..."
+  },
+  {
+   "ev": "ev:SYSLOG:hostcfgd@2026-12-23T13:32:58.784151Z",
+   "sev": "INFO",
+   "msg": "/usr/local/bin/hostcfgd:951: SyntaxWarning: invalid escape sequence '\\P'"
+  },
+  {
+   "ev": "ev:SYSLOG:hostcfgd@2026-12-23T13:32:58.784196Z",
+   "sev": "INFO",
+   "msg": "  modify_single_file_inplace(ETC_LOGIN_DEF, [\"/^PASS_MAX_DAYS/c\\PASS_MAX_DAYS \" +str(curr_expiration)])"
+  },
+  {
+   "ev": "ev:SYSLOG:hostcfgd@2026-12-23T13:32:58.784207Z",
+   "sev": "INFO",
+   "msg": "/usr/local/bin/hostcfgd:958: SyntaxWarning: invalid escape sequence '\\P'"
+  },
+  {
+   "ev": "ev:SYSLOG:hostcfgd@2026-12-23T13:32:58.784216Z",
+   "sev": "INFO",
+   "msg": "  modify_single_file_inplace(ETC_LOGIN_DEF, [\"/^PASS_WARN_AGE/c\\PASS_WARN_AGE \" +str(curr_expiration_warning)])"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.808408Z",
+   "sev": "INFO",
+   "msg": "ras:mc_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.808839Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: ras:mc_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.808930Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Enabled event ras:mc_event"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809039Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: ras:aer_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809077Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Enabled event ras:aer_event"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809129Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Family 6 Model 97 CPU: only decoding architectural errors"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809194Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: mce:mce_record event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809217Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Enabled event mce:mce_record"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809257Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: ras:extlog_mem_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809290Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Enabled event ras:extlog_mem_event"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809317Z",
+   "sev": "INFO",
+   "msg": "Enabled event ras:mc_event"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809362Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Listening to events for cpus 0 to 1"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809651Z",
+   "sev": "INFO",
+   "msg": "ras:aer_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.809724Z",
+   "sev": "INFO",
+   "msg": "Enabled event ras:aer_event"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.811875Z",
+   "sev": "INFO",
+   "msg": "Family 6 Model 97 CPU: only decoding architectural errors"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.811928Z",
+   "sev": "INFO",
+   "msg": "mce:mce_record event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.811940Z",
+   "sev": "INFO",
+   "msg": "Enabled event mce:mce_record"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.811952Z",
+   "sev": "INFO",
+   "msg": "ras:extlog_mem_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.811963Z",
+   "sev": "INFO",
+   "msg": "Enabled event ras:extlog_mem_event"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814024Z",
+   "sev": "INFO",
+   "msg": "ras:mc_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814138Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: ras:mc_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814166Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: ras:aer_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814184Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: mce:mce_record event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814202Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: ras:extlog_mem_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814222Z",
+   "sev": "INFO",
+   "msg": "ras:aer_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814273Z",
+   "sev": "INFO",
+   "msg": "mce:mce_record event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.814296Z",
+   "sev": "INFO",
+   "msg": "ras:extlog_mem_event event enabled"
+  },
+  {
+   "ev": "ev:SYSLOG:systemd@2026-12-23T13:32:58.816505Z",
+   "sev": "INFO",
+   "msg": "Started rasdaemon.service - RAS daemon to log the RAS events."
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.821158Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Recording mc_event events"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.821318Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Recording aer_event events"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.821329Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Recording extlog_event events"
+  },
+  {
+   "ev": "ev:SYSLOG:rasdaemon@2026-12-23T13:32:58.821383Z",
+   "sev": "INFO",
+   "msg": "rasdaemon: Recording mce_record events"
+  },
+  {
+   "ev": "ev:SYSLOG:dockerd@2026-12-23T13:32:58.867485Z",
+   "sev": "INFO",
+   "msg": "time=\"2026-12-23T13:32:58.865320044Z\" level=error msg=\"Error setting up exec command in container swss: container c1fd15481375e7921f862c82febe18765a309531cd40ad1baa797b5e3b79e897 is not running\""
+  },
+  {
+   "ev": "ev:SYSLOG:aaastatsd@2026-12-23T13:32:58.946948Z",
+   "sev": "INFO",
+   "msg": "ConfigDB connect success"
+  }
+ ]
+}
+
+### syslog ERR since inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:swss#orchagent@2026-12-23T13:32:25.196764Z",
+   "sev": "ERR",
+   "msg": "message repeated 17 times: [ :- start: Encountered failure in create operation, SAI API: SAI_API_HOSTIF, status: SAI_STATUS_FAILURE]"
+  }
+ ],
+ "total_matches": 1390
+}
+
+### syslog Ethernet8 since inject
+{
+ "lines": [
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:46.179103Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet8"
+  },
+  {
+   "ev": "ev:SYSLOG:dhcp_dos_logger.py@2026-12-23T13:32:56.180213Z",
+   "sev": "WARNING",
+   "msg": "Skipping non-existent interface: Ethernet8"
+  }
+ ],
+ "total_matches": 200
+}
+
+### swss.rec since inject (last 40)
+{
+ "records": [],
+ "error": null
+}
+
+### sairedis.rec since inject (last 40)
+{
+ "records": [
+  {
+   "ev": "ev:SAIREDIS_REC:g|SAI_OBJECT_TYPE_SWITCH:oid:0x21000000000000@2026-12-23T13:32:24.544376Z",
+   "record": "g|SAI_OBJECT_TYPE_SWITCH:oid:0x21000000000000|SAI_SWITCH_ATTR_PRE_INGRESS_ACL=oid:0x0"
+  }
+ ],
+ "error": null
+}
