@@ -11,8 +11,13 @@ Reply in exactly three blocks:
 <feedback>which tool output was unclear, too large or missing something; "none" if fine</feedback>
 The "stage" value must be one of: config, portmgrd, intfmgrd, vlanmgrd, portsorch,
 intfsorch, routeorch, qosorch, syncd/SAI, process-down, none.
-Use "config" when every layer applied the intent and the intent itself is the problem.
-When you find no fault, use "none" and start root_cause with "no fault found"."""
+"stage" is the first layer that could not apply the value. Use "config" only when every layer
+applied the intent and the intent itself is the problem.
+If that layer's process is not running, use "process-down".
+On this virtual switch APPL_DB oper_status down, host_tx_ready false and BGP neighbors down are normal:
+they are not faults and need no follow-up. admin_status down is not normal.
+When you find no fault, use "none" and start root_cause with "no fault found".
+Never write "no fault found" with any other stage: a wrong configured value is a fault."""
 
 # The server needs no API key, so it does not get one.
 ENV = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
@@ -40,7 +45,7 @@ def evs(x):
         for i in x:
             yield from evs(i)
 
-async def run(question: str, max_steps: int = 8):
+async def run(question: str, max_steps: int = 15):
     async with Client(stdio_client(SERVER)) as mcp:
         tools = [{"name": t.name, "description": t.description or "", "schema": t.input_schema}
                  for t in (await mcp.list_tools()).tools]

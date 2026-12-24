@@ -125,6 +125,34 @@ def command_show(cmd: str, port: str = "") -> dict:
     ts, out = switch.run(cmd)
     return {"ev": switch.evidence_id("SHOW", cmd, ts), "output": out[:MAX], "truncated": len(out) > MAX}
 
+@mcp.tool()
+@errors_as_result
+def service_status(container: str = "swss") -> dict:
+    """State of every SONiC container, and of the processes inside one of them (default swss,
+    which runs orchagent, portmgrd and the other *mgrd). Use this when a value is in CONFIG_DB
+    but a later layer does not have it. A container that is not running lists no processes.
+    Normal on this virtual switch: snmp, pmon, lldp and mgmt-framework are exited, and one-shot
+    programs inside a container show EXITED. An EXITED *mgrd, orchagent or syncd is not running."""
+    ts, out = switch.run("docker ps -a --format '{{.Names}}|{{.State}}|{{.Status}}'")
+    containers = {}
+    for line in out.splitlines():
+        name, state, status = line.split("|", 2)
+        containers[name] = {"ev": switch.evidence_id("SERVICE", name, ts), "state": state, "status": status}
+    if container not in containers:   # also keeps any other text out of the shell
+        return {"error": f"unknown container {container}", "containers": containers}
+    processes = {}
+    if containers[container]["state"] == "running":
+        # supervisorctl exits 3 when any program is not running: still a valid answer
+        try:
+            ts, out = switch.run(f"docker exec {container} supervisorctl status || [ $? -eq 3 ]")
+        except RuntimeError as e:   # keep the container states already read
+            return {"containers": containers, "error": str(e)}
+        for line in out.splitlines():
+            name, state, *detail = line.split(maxsplit=2)
+            processes[name] = {"ev": switch.evidence_id("SERVICE", f"{container}/{name}", ts),
+                               "state": state, "detail": " ".join(detail)}
+    return {"containers": containers, "processes": processes}
+
 LINE = re.compile(r"^(\d{4} \w{3} +\d+ [\d:.]+) \S+ (\w+) ([\w#.-]+)(?:\[\d+\])?:? (.*)$")
 
 @mcp.tool()

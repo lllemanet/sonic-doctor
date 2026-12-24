@@ -10,7 +10,7 @@ Needs the `sonic` SSH host alias, the lab in `~/sonic-lab`, and the API key in `
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install anthropic==2.23.0 mcp==2.4.0
+.venv/bin/pip install anthropic==2.23.0 mcp==2.4.0 pytest==9.2.0
 ```
 
 ## Start the switch
@@ -45,10 +45,38 @@ ln -sfn "$PWD/lab/wait_ready.sh" ~/sonic-lab/wait_ready.sh
 ## Run golden set cases (costs API credits)
 
 ```bash
-./run -m evals.run_case F02-a F05-a
+./run -m evals.run_case F02-a F05-a          # these cases once
+./run -m evals.run_case --all --repeat 3     # the whole golden set, three times
+./run -m evals.run_case F02-a --no-score     # run and save only, score later
 ```
 
-Each case stops and resets the switch (changes on it are lost), boots it, runs the case's setup and inject commands, asks the agent, and stops the switch. Results go to `runs/<time>/<case ID>.json`.
+Each run stops and resets the switch (changes on it are lost), boots it, runs the case's setup and inject commands, asks the agent, and stops the switch. The batch stops after 3 errors in a row.
+
+Each batch writes to `runs/<time>/`:
+
+| File | Holds |
+|---|---|
+| `<case ID>-<repeat>.json` | One run: the answer, tool calls, model, tokens and cost, golden set and code version |
+| `scores.jsonl` | One line per scoring of a run; the last line for a file counts (not with `--no-score`) |
+| `summary.md` | Scores, stages and cost per case, and the mean score (not with `--no-score`) |
+| `feedback.md` | What the agent said about its tools |
+
+The cost in a run file covers the agent only. Judge calls are in `tokens.jsonl` with the tag `judge`.
+
+## Score saved runs
+
+```bash
+.venv/bin/python -m evals.score runs/<time>/*.json       # free: code points and stored verdicts
+./run -m evals.score --judge runs/<time>/*.json          # judge what has no verdict (costs credits)
+```
+
+A run scores up to 5: root cause 2, stage 1, valid evidence 1, no fabricated evidence 1. The total is empty until the root cause is judged.
+
+## Test (free)
+
+```bash
+.venv/bin/python -m pytest -q
+```
 
 ## Call the tools without the model (free)
 
@@ -70,7 +98,8 @@ claude mcp get sonic         # shows whether it connects
 | Folder | Holds |
 |---|---|
 | `sonic_doctor/` | The agent, the MCP server and what they use |
-| `evals/` | The golden set, the case runner and the evidence for each fault |
+| `evals/` | The golden set, the case runner, the scorer, the judge and the evidence for each fault |
+| `tests/` | Tests for the scorer and the tools |
 | `lab/` | Scripts that start, stop and reset the switch VM |
 | `scripts/` | Manual checks |
 
