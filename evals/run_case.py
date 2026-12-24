@@ -5,10 +5,18 @@
 ./run -m evals.run_case F02-a --no-score     # run and save only; score later with evals.score
 Each run calls the model and costs credits. A running switch is stopped and reset.
 """
-import argparse, asyncio, json, os, pathlib, subprocess, sys, time
+import argparse
+import asyncio
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+from evals.score import load, score_file, version, write_summary
 from sonic_doctor import llm, switch
-from sonic_doctor.agent import run, check
-from evals.score import CASES, load, score_file, version, write_summary
+from sonic_doctor.agent import check, run
 
 # The model client read the key at import. Remove it, so that QEMU and the SSH master,
 # which outlive this process, do not inherit it.
@@ -35,7 +43,7 @@ def usage(start: float, end: float) -> dict:
 def prepare(case: dict) -> int:
     """A fresh switch with the case's fault in it. Return the boot time in seconds."""
     lab("vm.sh", "stop")
-    subprocess.run(["ssh", "-O", "exit", "sonic"], capture_output=True)  # drop the old SSH master
+    subprocess.run(["ssh", "-O", "exit", "sonic"], check=False, capture_output=True)  # drop the old SSH master
     lab("vm.sh", "reset")
     lab("vm.sh", "start")
     boot_start = time.time()

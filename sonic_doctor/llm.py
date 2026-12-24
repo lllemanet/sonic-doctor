@@ -1,5 +1,8 @@
-import json, os, time
+import json
+import os
+import time
 from dataclasses import dataclass, field
+
 import anthropic
 
 MODEL = os.getenv("MODEL", "claude-haiku-5-5")   # full ID, never an alias

@@ -1,6 +1,14 @@
-import asyncio, json, os, re, sys, time, pathlib
+import asyncio
+import json
+import os
+import pathlib
+import re
+import sys
+import time
+
 from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
+
 from .llm import complete
 
 SYSTEM = """You diagnose a SONiC switch. Read its state with the tools; never state a value you did not read.
@@ -75,7 +83,7 @@ async def run(question: str, max_steps: int = 15):
 
 def check(text: str, seen: set) -> dict:
     cut = {"cut_off": True} if text.endswith(CUT_OFF) else {}
-    m = re.search(r"<answer>(.*?)</answer>", text, re.S)
+    m = re.search(r"<answer>(.*?)</answer>", text, re.DOTALL)
     if not m:
         return {"format_ok": False, **cut}
     a = json.loads(m.group(1))

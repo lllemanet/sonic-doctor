@@ -10,7 +10,7 @@ Needs the `sonic` SSH host alias, the lab in `~/sonic-lab`, and the API key in `
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install anthropic==2.23.0 mcp==2.4.0 pytest==9.2.0
+.venv/bin/pip install -e . --group dev    # versions are in pyproject.toml; needs pip 25.1+
 ```
 
 ## Start the switch

@@ -1,5 +1,7 @@
 """Ask a small model whether an answer's root cause means the same as the reference."""
-import hashlib, json
+import hashlib
+import json
+
 from sonic_doctor.llm import complete
 
 MODEL = "claude-haiku-5-5"   # pinned: changing the agent's model must not change the judge

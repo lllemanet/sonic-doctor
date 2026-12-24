@@ -1,4 +1,6 @@
-import re, shlex, subprocess
+import re
+import shlex
+import subprocess
 from datetime import datetime, timedelta
 
 TS = "date -u +%Y-%m-%dT%H:%M:%S.%6NZ"
@@ -7,7 +9,7 @@ def run(cmd: str, timeout: int = 30) -> tuple[str, str]:
     """Run cmd on the switch. Return (switch UTC time just before cmd, stdout)."""
     try:
         p = subprocess.run(["ssh", "sonic", f"{TS}; {cmd}"],
-                           capture_output=True, text=True, timeout=timeout)
+                           check=False, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:   # callers handle RuntimeError only
         raise RuntimeError(f"no answer from the switch in {timeout} s") from None
     ts, _, out = p.stdout.partition("\n")

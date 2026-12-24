@@ -1,0 +1,17 @@
+[project]
+name = "sonic-doctor"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "anthropic==2.23.0",
+    "mcp==2.4.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.8"]
+
+[tool.setuptools]
+packages = ["sonic_doctor"]   # the other folders are not part of the package
+
+[tool.ruff.lint]
+ignore = ["BLE001"]   # the harness catches everything on purpose: one broken case must not end a batch

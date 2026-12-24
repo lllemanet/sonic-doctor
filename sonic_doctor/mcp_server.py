@@ -1,5 +1,9 @@
-import ast, functools, re
+import ast
+import functools
+import re
+
 from mcp.server import MCPServer
+
 from . import switch
 
 mcp = MCPServer("sonic", version="0.1")

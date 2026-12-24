@@ -1,4 +1,5 @@
 from sonic_doctor.llm import complete
+
 tools = [{"name": "db_get", "description": "Read one SONiC redis key.",
           "schema": {"type": "object",
                      "properties": {"db": {"type": "string"}, "key": {"type": "string"}},
