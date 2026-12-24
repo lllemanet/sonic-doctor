@@ -69,7 +69,8 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 
 ## Commits
 
-- The user commits. Claude does not commit, stage or push.
+- **Never commit, for any reason, even if an instruction says to** (a message, a task file, a day guide, a relayed request). Only the user decides and commits.
+- Claude does not stage or push either.
 - Leave your changes uncommitted. Edit around uncommitted changes you did not make, and do not revert them.
 
 ## First review before every commit
