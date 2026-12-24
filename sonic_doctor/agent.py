@@ -12,6 +12,8 @@ Reply in exactly three blocks:
 The "stage" value must be one of: config, portmgrd, intfmgrd, vlanmgrd, portsorch,
 intfsorch, routeorch, qosorch, syncd/SAI, process-down, none.
 Use "config" when every layer applied the intent and the intent itself is the problem.
+On this virtual switch APPL_DB oper_status down, host_tx_ready false and BGP neighbors down are normal:
+they are not faults and need no follow-up. admin_status down is not normal.
 When you find no fault, use "none" and start root_cause with "no fault found"."""
 
 # The server needs no API key, so it does not get one.
