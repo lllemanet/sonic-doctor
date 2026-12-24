@@ -6,7 +6,13 @@
 The run files stay as the agent left them. Scores go to scores.jsonl in the run folder,
 one line per scoring, and the last line for a file is its current score.
 """
-import argparse, fnmatch, json, pathlib, subprocess, time
+import argparse
+import fnmatch
+import json
+import pathlib
+import subprocess
+import time
+
 from evals import judge
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
