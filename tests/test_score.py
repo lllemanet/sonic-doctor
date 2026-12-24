@@ -1,4 +1,5 @@
-from evals.score import satisfies, score
+from evals import judge
+from evals.score import code_points, satisfies, score
 from sonic_doctor.mcp_server import LINE
 
 T = "@2026-01-01T00:00:00.000000Z"
@@ -9,6 +10,11 @@ FOUND = {o["ev"]: o for o in [
     {"ev": "ev:APPL_DB:KEYS_ROUTE_TABLE:*" + T, "keys": [], "more": 3},
 ]}
 CITED = list(FOUND)
+CASE = {"expected": {"reference": "Ethernet8 is shut down.", "stage": "config", "must_cite": []}}
+
+def record(root_cause):
+    answer = {"root_cause": root_cause, "stage": "config", "evidence": []}
+    return {"calls": [], "check": {"answer": answer, "fabricated": []}}
 
 def test_exact_entry_ignores_the_time():
     assert satisfies("ev:CONFIG_DB:PORT|Ethernet8", CITED, FOUND)
@@ -24,7 +30,19 @@ def test_cut_listing_proves_nothing():
     assert not satisfies("absent:APPL_DB:ROUTE_TABLE:192.0.2.0/24", CITED, FOUND)
 
 def test_no_answer_scores_zero():
-    assert sum(score({}, {"check": {"format_ok": False}}).values()) == 0
+    assert sum(code_points({}, {"check": {"format_ok": False}}).values()) == 0
+
+def test_stored_verdict_is_not_paid_twice(monkeypatch):
+    calls = []
+    monkeypatch.setattr(judge, "judge", lambda case, cause: calls.append(cause) or {"same": True})
+    first = score(CASE, record("shut down"), True, [])
+    assert score(CASE, record("shut down"), True, [first])["score"] == 5
+    assert score(CASE, record("shut down"), False, [first])["score"] == 5   # the free path reads it too
+    assert len(calls) == 1
+    assert score(CASE, record("cable fault"), False, [first])["score"] is None   # other text, no verdict
+    monkeypatch.setattr(judge, "SYSTEM", "a new rule")
+    score(CASE, record("shut down"), True, [first])
+    assert len(calls) == 2
 
 def test_syslog_line_without_a_colon_is_parsed():
     assert LINE.match("2026 Dec 23 13:31:07.543589 sonic INFO swss#supervisord 2026-12-23 stopped: portmgrd")
