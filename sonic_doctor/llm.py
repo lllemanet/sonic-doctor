@@ -18,12 +18,15 @@ class Reply:
     tool_calls: list[ToolCall] = field(default_factory=list)
     cut_off: bool = False   # the reply hit a token limit, so text or tool arguments are incomplete
 
-def complete(system, messages, tools, tag="") -> Reply:
+def complete(system, messages, tools, tag="", model=MODEL, schema=None) -> Reply:
+    extra = {}
+    if schema:   # the reply text is then JSON that matches the schema
+        extra["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
     t0 = time.monotonic()
     r = _client.messages.create(
-        model=MODEL, max_tokens=4096, system=system, messages=messages,
+        model=model, max_tokens=4096, system=system, messages=messages,
         tools=[{"name": t["name"], "description": t["description"],
-                "input_schema": t["schema"]} for t in tools])
+                "input_schema": t["schema"]} for t in tools], **extra)
     u = r.usage
     with open(LOG, "a") as f:
         f.write(json.dumps({
