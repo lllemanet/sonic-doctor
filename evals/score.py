@@ -61,7 +61,7 @@ def proves_absent(result: dict, db: str, key: str) -> bool:
         return False
     if name == key:
         return result.get("exists") is False
-    if name.startswith("KEYS_") and result.get("more") >= 0:   # a complete listing
+    if name.startswith("KEYS_") and result.get("more") == 0:   # a complete listing
         return fnmatch.fnmatchcase(key, name.removeprefix("KEYS_")) and key not in result["keys"]
     return False
 
