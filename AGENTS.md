@@ -23,10 +23,13 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 | `sonic_doctor/switch.py` | `run`, `shell_quote`, `evidence_id`, `to_utc`: one SSH call, switch's UTC time first |
 | `sonic_doctor/mcp_server.py` | MCP server (SDK v2): `db_keys`, `db_get`, `command_show`, `log_tail`, `trace`, `sairedis_rec_tail` |
 | `sonic_doctor/keymap.py` | How one object is named in each DB (used by `trace`) |
-| `sonic_doctor/llm.py` | `complete(system, messages, tools, tag)`: the only place that calls the model; logs to `tokens.jsonl` |
+| `sonic_doctor/llm.py` | `complete(system, messages, tools, tag, model, schema)`: the only place that calls the model; logs to `tokens.jsonl` |
 | `sonic_doctor/agent.py` | `run(question)` loop over MCP; `check(text, seen)` for format, cut-off replies and fabricated IDs |
 | `scripts/smoke.py`, `scripts/try_tools.py` | One test call to the model; manual calls to the tools (prints, no assertions) |
-| `evals/run_case.py` | `./run -m evals.run_case <ID>...`: reset overlay, boot, setup, inject, run agent, save to `runs/`, stop the VM |
+| `evals/run_case.py` | `./run -m evals.run_case <ID>...` or `--all --repeat N`: per run, reset overlay, boot, setup, inject, run agent, save to `runs/<time>/<ID>-<repeat>.json`, stop the VM, then score (`--no-score` skips) |
+| `evals/score.py` | Points from 0 to 5 for saved runs; writes `scores.jsonl` and `summary.md` in the run folder, never edits a run file. `--judge` calls the model |
+| `evals/judge.py` | A pinned small model decides whether the root cause means the same as the reference |
+| `tests/test_score.py` | Scorer tests, no model and no switch: `.venv/bin/python -m pytest -q` |
 | `lab/vm.sh`, `lab/wait_ready.sh` | Start, stop, reset the switch VM; wait until it is ready |
 | `evals/cases.json` | Golden set. Sealed: do not edit unless asked. A change is its own commit with the reason. |
 | `evals/evidence/` | Switch output from before and after each fault, one file per fault |

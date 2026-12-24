@@ -1,5 +1,6 @@
+import json
 from evals import judge
-from evals.score import code_points, satisfies, score
+from evals.score import code_points, satisfies, score, write_summary
 from sonic_doctor.mcp_server import LINE
 
 T = "@2026-01-01T00:00:00.000000Z"
@@ -46,3 +47,8 @@ def test_stored_verdict_is_not_paid_twice(monkeypatch):
 
 def test_syslog_line_without_a_colon_is_parsed():
     assert LINE.match("2026 Dec 23 13:31:07.543589 sonic INFO swss#supervisord 2026-12-23 stopped: portmgrd")
+def test_summary_with_no_stage_and_no_price(tmp_path):
+    run = {"case": "F01", "check": {"answer": {"stage": None}}, "usage": {"cost_usd": None}}
+    (tmp_path / "F01-1.json").write_text(json.dumps(run))
+    write_summary(tmp_path)
+    assert "| F01 | - | None | ? |" in (tmp_path / "summary.md").read_text()

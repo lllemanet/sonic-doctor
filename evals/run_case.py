@@ -1,11 +1,14 @@
-"""Run golden set cases: clean switch, setup, inject, ask the agent, save the run.
+"""Run golden set cases and save one folder per run. Then score the runs, unless told not to.
 
-./run -m evals.run_case F02-a F05-a
-Each case calls the model and costs credits. A running switch is stopped and reset.
+./run -m evals.run_case F02-a F05-a          # these cases once
+./run -m evals.run_case --all --repeat 3     # the whole golden set, three times
+./run -m evals.run_case F02-a --no-score     # run and save only; score later with evals.score
+Each run calls the model and costs credits. A running switch is stopped and reset.
 """
-import asyncio, json, os, pathlib, subprocess, sys, time
-from sonic_doctor import switch
+import argparse, asyncio, json, os, pathlib, subprocess, sys, time
+from sonic_doctor import llm, switch
 from sonic_doctor.agent import run, check
+from evals.score import CASES, load, score_file, version, write_summary
 
 # The model client read the key at import. Remove it, so that QEMU and the SSH master,
 # which outlive this process, do not inherit it.
@@ -13,36 +16,44 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAB_SCRIPTS = ROOT / "lab"   # vm.sh and wait_ready.sh; the disk images stay in SONIC_LAB_DIR
-CASES = ROOT / "evals" / "cases.json"
+PRICES = {"claude-haiku-5-5": (0.10, 0.50)}   # USD per million tokens (in, out), prompts up to 100K
 
 def lab(script: str, *args: str) -> None:
     subprocess.run([LAB_SCRIPTS / script, *args], check=True)
 
-def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True,
-                          text=True, check=True).stdout.strip()
+def usage(start: float, end: float) -> dict:
+    """Tokens and cost of the model calls logged between start and end."""
+    with open(llm.LOG) as f:
+        rows = [r for r in map(json.loads, f)
+                if start <= r["ts"] <= end and r["tag"].startswith("step")]   # agent calls only
+    result = {key: sum(r[key] for r in rows) for key in ("in", "out", "cache_read", "cache_write")}
+    result["calls"] = len(rows)
+    price = PRICES.get(llm.MODEL)   # None: add the model to PRICES, do not report 0
+    result["cost_usd"] = price and (result["in"] * price[0] + result["out"] * price[1]) / 1e6
+    return result
 
-def golden_set_version() -> str:
-    """The last commit that changed cases.json, marked if the file differs from it."""
-    commit = git("log", "-1", "--format=%h", "--", str(CASES))
-    return commit + ("-modified" if git("status", "--porcelain", "--", str(CASES)) else "")
-
-def run_case(case: dict) -> dict:
-    record = {"case": case["id"], "golden_set_version": golden_set_version()}
+def prepare(case: dict) -> int:
+    """A fresh switch with the case's fault in it. Return the boot time in seconds."""
     lab("vm.sh", "stop")
     subprocess.run(["ssh", "-O", "exit", "sonic"], capture_output=True)  # drop the old SSH master
     lab("vm.sh", "reset")
+    lab("vm.sh", "start")
+    boot_start = time.time()
+    lab("wait_ready.sh", "600")
+    boot_seconds = round(time.time() - boot_start)
+    for command in case["setup"] + case["inject"]:
+        switch.run(command, timeout=120)
+    time.sleep(case["settle_seconds"])
+    return boot_seconds
+
+def run_case(case: dict) -> dict:
+    record = {"case": case["id"], "model": llm.MODEL}
     try:
-        lab("vm.sh", "start")
-        boot_start = time.time()
-        lab("wait_ready.sh", "600")
-        record["boot_seconds"] = round(time.time() - boot_start)
-        for command in case["setup"] + case["inject"]:
-            switch.run(command, timeout=120)
-        time.sleep(case["settle_seconds"])
+        record["boot_seconds"] = prepare(case)
         record["agent_start"] = time.time()   # tokens.jsonl lines up to agent_end belong to this case
         text, seen, calls = asyncio.run(run(case["question"]))
         record.update(agent_end=time.time(), text=text, calls=calls)
+        record["usage"] = usage(record["agent_start"], record["agent_end"])
         try:
             record["check"] = check(text, seen)
         except (ValueError, TypeError, AttributeError) as e:   # <answer> is not the JSON asked for
@@ -51,19 +62,51 @@ def run_case(case: dict) -> dict:
         lab("vm.sh", "stop")
     return record
 
+def write_feedback(out_dir: pathlib.Path, rows: list[dict]) -> None:
+    feedback = [f"## {r['case']}\n{r['text'].partition('<feedback>')[2].partition('</feedback>')[0].strip()}"
+                for r in rows if "text" in r]
+    (out_dir / "feedback.md").write_text("\n\n".join(feedback) + "\n")
+
 if __name__ == "__main__":
-    cases = {c["id"]: c for c in json.loads(CASES.read_text())}
-    case_ids = sys.argv[1:]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("case_ids", nargs="*")
+    parser.add_argument("--all", action="store_true", help="every case in cases.json")
+    parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--no-score", action="store_true", help="no scoring, no judge calls")
+    args = parser.parse_args()
+    cases, score_versions = load()
+    versions = {"golden_set_version": score_versions["golden_set_version"],
+                "code_version": version(ROOT / "sonic_doctor")}
+    if args.all and args.case_ids:
+        sys.exit("name case IDs or pass --all, not both")
+    case_ids = list(cases) if args.all else list(dict.fromkeys(args.case_ids))   # --repeat repeats
     unknown = [i for i in case_ids if i not in cases]
     if not case_ids or unknown:   # check all IDs before the first boot; no "run all" by accident
-        sys.exit(f"usage: ./run -m evals.run_case <case ID>...  unknown: {unknown}\n"
-                 f"known: {' '.join(cases)}")
+        sys.exit(f"name case IDs or pass --all. unknown: {unknown}\nknown: {' '.join(cases)}")
     out_dir = ROOT / "runs" / time.strftime("%Y%m%dT%H%M%S")
     out_dir.mkdir(parents=True)
-    for case_id in case_ids:
-        record = run_case(cases[case_id])
-        path, n = out_dir / f"{case_id}.json", 2
-        while path.exists():   # the same ID given again: keep every result
-            path, n = out_dir / f"{case_id}-{n}.json", n + 1
-        path.write_text(json.dumps(record, indent=2))
-        print(case_id, f"boot {record['boot_seconds']} s", record["check"], f"-> {path.relative_to(ROOT)}")
+    rows, errors_in_a_row = [], 0
+    for repeat in range(1, args.repeat + 1):   # whole set first, so a stopped run still covers it
+        for case_id in case_ids:
+            path = out_dir / f"{case_id}-{repeat}.json"
+            try:
+                record = run_case(cases[case_id])
+                errors_in_a_row = 0
+            except Exception as e:   # one broken case must not end the batch
+                record = {"case": case_id, "error": repr(e)}
+                errors_in_a_row += 1
+            record.update(versions)
+            path.write_text(json.dumps(record, indent=2))   # complete: scoring never changes it
+            rows.append(record)
+            write_feedback(out_dir, rows)
+            result = record.get("error", "")
+            if not args.no_score:
+                try:
+                    row = score_file(path, cases, score_versions, use_model=True)
+                    result = row["score"] if row else result
+                    write_summary(out_dir)
+                except Exception as e:   # the run is saved; evals.score can redo this
+                    result = f"not scored: {e!r}"
+            print(case_id, repeat, result, f"-> {path.relative_to(ROOT)}", flush=True)
+            if errors_in_a_row == 3:   # key, credits or switch: every next case would fail too
+                sys.exit("3 errors in a row, stopped")

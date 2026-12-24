@@ -126,9 +126,10 @@ def write_summary(run_dir: pathlib.Path) -> None:
     for case_id, group in by_case.items():
         scores = " ".join("err" if "error" in r else str(latest.get(n, {}).get("score", "-"))
                           for n, r in group)
-        stages = " ".join(r.get("check", {}).get("answer", {}).get("stage", "-") for _, r in group)
-        cost = sum(r.get("usage", {}).get("cost_usd") or 0 for _, r in group)
-        lines.append(f"| {case_id} | {scores} | {stages} | {cost:.4f} |")
+        stages = " ".join(str(r.get("check", {}).get("answer", {}).get("stage", "-")) for _, r in group)
+        costs = [r["usage"].get("cost_usd") for _, r in group if "usage" in r]
+        cost = "?" if None in costs else f"{sum(costs):.4f}"   # ?: the model has no price
+        lines.append(f"| {case_id} | {scores} | {stages} | {cost} |")
     scored = [row["score"] for row in latest.values() if row["score"] is not None]
     fabricated = sum(len(r.get("check", {}).get("fabricated", [])) for _, r in runs)
     lines += ["", f"mean score {sum(scored) / len(scored):.2f} of 5" if scored else "no scored run",
