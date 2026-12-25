@@ -59,7 +59,7 @@ async def run(question: str, max_steps: int = 15):
                  for t in (await mcp.list_tools()).tools]
         messages, seen, calls = [{"role": "user", "content": question}], set(), []
         for step in range(max_steps):
-            r = complete(SYSTEM, messages, tools, tag=f"step{step}")
+            r = complete(SYSTEM, messages, tools, tag=f"step{step}", cache=True)
             if r.cut_off:   # do not run a tool call whose arguments may be incomplete
                 return f"{r.text}\n{CUT_OFF}", seen, calls
             if not r.tool_calls:

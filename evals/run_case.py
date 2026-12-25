@@ -24,7 +24,9 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAB_SCRIPTS = ROOT / "lab"   # vm.sh and wait_ready.sh; the disk images stay in SONIC_LAB_DIR
-PRICES = {"claude-haiku-5-5": (0.10, 0.50)}   # USD per million tokens (in, out), prompts up to 100K
+PRICES = {   # USD per million tokens; prompts up to 100K
+    "claude-haiku-5-5": {"in": 0.10, "cache_write": 0.125, "cache_read": 0.01, "out": 0.50},
+}
 
 def lab(script: str, *args: str) -> None:
     subprocess.run([LAB_SCRIPTS / script, *args], check=True)
@@ -35,9 +37,9 @@ def usage(start: float, end: float) -> dict:
         rows = [r for r in map(json.loads, f)
                 if start <= r["ts"] <= end and r["tag"].startswith("step")]   # agent calls only
     result = {key: sum(r[key] for r in rows) for key in ("in", "out", "cache_read", "cache_write")}
-    result["calls"] = len(rows)
     price = PRICES.get(llm.MODEL)   # None: add the model to PRICES, do not report 0
-    result["cost_usd"] = price and (result["in"] * price[0] + result["out"] * price[1]) / 1e6
+    result["cost_usd"] = price and sum(result[key] * price[key] for key in price) / 1e6
+    result["calls"] = len(rows)
     return result
 
 def prepare(case: dict) -> int:
