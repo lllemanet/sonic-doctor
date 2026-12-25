@@ -21,8 +21,11 @@ class Reply:
     tool_calls: list[ToolCall] = field(default_factory=list)
     cut_off: bool = False   # the reply hit a token limit, so text or tool arguments are incomplete
 
-def complete(system, messages, tools, tag="", model=MODEL, schema=None) -> Reply:
+def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=False) -> Reply:
     extra = {}
+    if cache:   # only for a conversation that continues: a write costs 1.25x and pays off when it is read
+        system = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]   # tools + system: shared by all cases
+        extra["cache_control"] = {"type": "ephemeral"}   # the end of the conversation: shared by the steps of one case
     if schema:   # the reply text is then JSON that matches the schema
         extra["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
     t0 = time.monotonic()
