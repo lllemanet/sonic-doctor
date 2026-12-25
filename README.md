@@ -99,7 +99,7 @@ claude mcp get sonic         # shows whether it connects
 |---|---|
 | `sonic_doctor/` | The agent, the MCP server and what they use |
 | `evals/` | The golden set, the case runner, the scorer, the judge and the evidence for each fault |
-| `tests/` | Tests for the scorer and the tools |
+| `tests/` | Tests for the scorer, the tools and the cost calculation |
 | `lab/` | Scripts that start, stop and reset the switch VM |
 | `scripts/` | Manual checks |
 
