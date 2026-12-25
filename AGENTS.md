@@ -24,14 +24,17 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 | `sonic_doctor/mcp_server.py` | MCP server (SDK v2): `db_keys`, `db_get`, `command_show`, `log_tail`, `trace`, `sairedis_rec_tail`, `service_status` |
 | `sonic_doctor/keymap.py` | How one object is named in each DB (used by `trace`) |
 | `sonic_doctor/llm.py` | The only place that calls the model; logs the token use of every reply to `tokens.jsonl` |
+| `sonic_doctor/tracing.py` | OpenTelemetry to a local viewer. Off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set |
 | `sonic_doctor/agent.py` | The agent loop over MCP; checks format, cut-off replies and fabricated IDs |
 | `scripts/smoke.py`, `scripts/try_tools.py` | One test call to the model; manual calls to the tools (prints, no assertions) |
 | `evals/run_case.py` | `./run -m evals.run_case <ID>...` or `--all --repeat N`: per run, reset overlay, boot, setup, inject, run agent, save to `runs/<time>/<ID>-<repeat>.json`, stop the VM, then score (`--no-score` skips) |
 | `evals/score.py` | Points from 0 to 5 for saved runs; writes `scores.jsonl` and `summary.md` in the run folder, never edits a run file. `--judge` calls the model |
 | `evals/judge.py` | A pinned small model decides whether the root cause means the same as the reference |
+| `evals/compare.py` | Compare two run folders case by case, or the repeats of one folder with each other. Free |
 | `tests/test_score.py` | Scorer tests, no model and no switch: `.venv/bin/python -m pytest -q` |
 | `tests/test_tools.py` | `service_status` tests with a fake switch, run by the same command |
 | `tests/test_run_case.py` | Cost calculation test with a made-up token log, run by the same command |
+| `tests/test_compare.py` | Tests of that calculation with made-up scores, run by the same command |
 | `lab/vm.sh`, `lab/wait_ready.sh` | Start, stop, reset the switch VM; wait until it is ready |
 | `evals/cases.json` | Golden set. Sealed: do not edit unless asked. A change is its own commit with the reason. |
 | `evals/evidence/` | Switch output from before and after each fault, one file per fault |
@@ -57,6 +60,7 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 - MCP Python SDK v2 (`MCPServer`, `Client`). Not v1 (`FastMCP`, `ClientSession`).
 - Minimal, readable code. No abstractions that the current step does not need.
 - Names must be clear at a glance. Common abbreviations are fine; `pat` is not.
+- One blank line between top-level functions and classes, not two. Do not run `ruff format` (it puts two back) and do not reformat existing code for this.
 
 ## Checked on the switch (Dec 23, 202605)
 
