@@ -9,7 +9,9 @@ import time
 from mcp import Client, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from . import tracing
 from .llm import complete
+from .tracing import tracer
 
 SYSTEM = """You diagnose a SONiC switch. Read its state with the tools; never state a value you did not read.
 Cite evidence IDs exactly as the tools returned them, character for character; never build or shorten one.
@@ -53,6 +55,7 @@ def evs(x):
         for i in x:
             yield from evs(i)
 
+@tracer.start_as_current_span("diagnose")
 async def run(question: str, max_steps: int = 15):
     async with Client(stdio_client(SERVER)) as mcp:
         tools = [{"name": t.name, "description": t.description or "", "schema": t.input_schema}
@@ -92,6 +95,7 @@ def check(text: str, seen: set) -> dict:
             "fabricated": sorted(set(a.get("evidence", [])) - seen)}
 
 if __name__ == "__main__":
+    tracing.start()
     text, seen, calls = asyncio.run(run(sys.argv[1]))
     result = check(text, seen)
     print(text, "\n", json.dumps(result, indent=2))

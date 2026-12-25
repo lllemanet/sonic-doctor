@@ -15,7 +15,7 @@ import sys
 import time
 
 from evals.score import load, score_file, version, write_summary
-from sonic_doctor import llm, switch
+from sonic_doctor import llm, switch, tracing
 from sonic_doctor.agent import check, run
 
 # The model client read the key at import. Remove it, so that QEMU and the SSH master,
@@ -61,7 +61,9 @@ def run_case(case: dict) -> dict:
     try:
         record["boot_seconds"] = prepare(case)
         record["agent_start"] = time.time()   # tokens.jsonl lines up to agent_end belong to this case
-        text, seen, calls = asyncio.run(run(case["question"]))
+        with tracing.tracer.start_as_current_span(f"case {case['id']}"):
+            record["trace_id"] = tracing.trace_id()
+            text, seen, calls = asyncio.run(run(case["question"]))
         record.update(agent_end=time.time(), text=text, calls=calls)
         record["usage"] = usage(record["agent_start"], record["agent_end"])
         try:
@@ -84,6 +86,7 @@ if __name__ == "__main__":
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--no-score", action="store_true", help="no scoring, no judge calls")
     args = parser.parse_args()
+    tracing.start()
     cases, score_versions = load()
     versions = {"golden_set_version": score_versions["golden_set_version"],
                 "code_version": version(ROOT / "sonic_doctor")}
