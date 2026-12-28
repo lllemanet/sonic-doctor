@@ -6,8 +6,9 @@ from dataclasses import dataclass, field
 import anthropic
 
 MODEL = os.getenv("MODEL", "claude-haiku-5-5")   # full ID, never an alias
+EFFORT = "medium"   # how much the agent's model thinks; written down, so a run records it
 LOG = os.getenv("TOKEN_LOG", "tokens.jsonl")
-_client = anthropic.Anthropic(max_retries=5, timeout=60.0)
+_client = anthropic.Anthropic(max_retries=5, timeout=300.0)   # a larger model can think for over a minute
 
 @dataclass
 class ToolCall:
@@ -22,17 +23,22 @@ class Reply:
     cut_off: bool = False   # the reply hit a token limit, so text or tool arguments are incomplete
     content: list = field(default_factory=list)   # every block as received, thinking blocks too
     tokens: int = 0   # everything this call read and wrote
+    refused: bool = False   # a safety filter stopped the model
 
-def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=False) -> Reply:
-    extra = {}
+def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=False, effort=None) -> Reply:
+    extra, output = {}, {}
     if cache:   # only for a conversation that continues: a write costs 1.25x and pays off when it is read
         system = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]   # tools + system: shared by all cases
         extra["cache_control"] = {"type": "ephemeral"}   # the end of the conversation: shared by the steps of one case
     if schema:   # the reply text is then JSON that matches the schema
-        extra["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
+        output["format"] = {"type": "json_schema", "schema": schema}
+    if effort:
+        output["effort"] = effort
+    if output:
+        extra["output_config"] = output
     t0 = time.monotonic()
     r = _client.messages.create(
-        model=model, max_tokens=4096, system=system, messages=messages,
+        model=model, max_tokens=16000, system=system, messages=messages,
         tools=[{"name": t["name"], "description": t["description"],
                 "input_schema": t["schema"]} for t in tools], **extra)
     u = r.usage
@@ -45,6 +51,7 @@ def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=Fa
             "latency_s": round(time.monotonic() - t0, 3),
             "stop": r.stop_reason}) + "\n")
     return Reply(
+        refused=r.stop_reason == "refusal",
         tokens=u.input_tokens + u.output_tokens + (getattr(u, "cache_read_input_tokens", 0) or 0)
                + (getattr(u, "cache_creation_input_tokens", 0) or 0),
         content=r.content,
