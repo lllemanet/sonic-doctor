@@ -10,9 +10,10 @@ import statistics
 import sys
 
 from evals.score import read_scores
+from sonic_doctor.agent import REFUSED, STEP_LIMIT, TOKEN_BUDGET
 
 VERSIONS = ("golden_set_version", "scorer_version", "judge_version")   # must be equal
-SETUP = ("model", "golden_set_version", "code_version", "docs_version")   # of the run; shown, may differ
+SETUP = ("model", "golden_set_version", "code_version", "docs_version", "arm", "effort")   # of the run; shown, may differ
 
 def load(run_dir: pathlib.Path) -> list[dict]:
     """The run records, each with its repeat number and its latest score row."""
@@ -64,12 +65,15 @@ def describe(name: str, records: list[dict]) -> None:
     seconds = statistics.median(r["agent_end"] - r["agent_start"] for r in runs)
     model_calls = statistics.mean(r["usage"]["calls"] for r in runs)
     unscored = sum(r["row"] is None or r["row"]["score"] is None for r in runs)
-    step_limit = sum(r["text"] == "step limit reached" for r in runs)
+    step_limit = sum(r["text"] == STEP_LIMIT for r in runs)
+    token_budget = sum(r["text"] == TOKEN_BUDGET for r in runs)
+    refused = sum(r["text"] == REFUSED for r in runs)
     searches = sum(call["tool"] == "search_docs" for r in runs for call in r["calls"])
     print(f"\n{name}")
     for setup in sorted({", ".join(f"{key} {r.get(key)}" for key in SETUP) for r in runs}):
         print(f"  {setup}")
-    print(f"  {len(runs)} runs, {len(records) - len(runs)} failed, {unscored} without a score, {step_limit} at the step limit")
+    print(f"  {len(runs)} runs, {len(records) - len(runs)} failed, {unscored} without a score, "
+          f"{step_limit} at the step limit, {token_budget} at the token budget, {refused} refused")
     print(f"  per run: {cost}, {seconds:.0f} s, {model_calls:.1f} model calls")
     print(f"  {searches} document searches in all runs")
 

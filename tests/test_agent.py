@@ -2,6 +2,8 @@
 import asyncio
 import types
 
+import pytest
+
 from sonic_doctor import agent, llm
 from sonic_doctor.llm import Reply, ToolCall
 
@@ -58,3 +60,16 @@ def test_a_reply_counts_every_token_read_and_written(monkeypatch, tmp_path):
     monkeypatch.setattr(llm, "_client", client)
     monkeypatch.setattr(llm, "LOG", tmp_path / "tokens.jsonl")
     assert llm.complete("s", [], []).tokens == 4321
+
+def test_the_raw_arm_is_not_asked_for_evidence_ids():
+    system = agent.ARMS["raw"][1]
+    assert '"evidence": []}' in system
+    assert "ev:" not in system
+
+@pytest.mark.parametrize("arm, module", [("structured", "sonic_doctor.mcp_server"), ("raw", "sonic_doctor.raw_server")])
+def test_each_arm_starts_its_own_server(monkeypatch, arm, module):
+    servers = []
+    fake_model(monkeypatch, Reply("done"))
+    monkeypatch.setattr(agent, "stdio_client", servers.append)
+    asyncio.run(agent.run("why?", arm=arm))
+    assert servers[0].args == ["-m", module]

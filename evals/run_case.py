@@ -16,7 +16,7 @@ import time
 
 from evals.score import load, score_file, version, write_summary
 from sonic_doctor import llm, switch, tracing
-from sonic_doctor.agent import check, run
+from sonic_doctor.agent import ARMS, check, run
 
 # The model client read the key at import. Remove it, so that QEMU and the SSH master,
 # which outlive this process, do not inherit it.
@@ -24,8 +24,10 @@ os.environ.pop("ANTHROPIC_API_KEY", None)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAB_SCRIPTS = ROOT / "lab"   # vm.sh and wait_ready.sh; the disk images stay in SONIC_LAB_DIR
-PRICES = {   # USD per million tokens; prompts up to 100K
+PRICES = {   # USD per million tokens, checked Dec 27; the Haiku row is for prompts up to 100K
     "claude-haiku-5-5": {"in": 0.10, "cache_write": 0.125, "cache_read": 0.01, "out": 0.50},
+    "claude-sonnet-5-6": {"in": 2.00, "cache_write": 2.50, "cache_read": 0.10, "out": 10.00},
+    "claude-opus-5-6": {"in": 4.00, "cache_write": 5.00, "cache_read": 0.20, "out": 20.00},
 }
 
 def lab(script: str, *args: str) -> None:
@@ -56,14 +58,14 @@ def prepare(case: dict) -> int:
     time.sleep(case["settle_seconds"])
     return boot_seconds
 
-def run_case(case: dict) -> dict:
-    record = {"case": case["id"], "model": llm.MODEL}
+def run_case(case: dict, arm: str) -> dict:
+    record = {"case": case["id"], "model": llm.MODEL, "arm": arm, "effort": llm.EFFORT}
     try:
         record["boot_seconds"] = prepare(case)
         record["agent_start"] = time.time()   # tokens.jsonl lines up to agent_end belong to this case
         with tracing.tracer.start_as_current_span(f"case {case['id']}"):
             record["trace_id"] = tracing.trace_id()
-            text, seen, calls = asyncio.run(run(case["question"]))
+            text, seen, calls = asyncio.run(run(case["question"], arm=arm))
         record.update(agent_end=time.time(), text=text, calls=calls)
         record["usage"] = usage(record["agent_start"], record["agent_end"])
         try:
@@ -84,6 +86,7 @@ if __name__ == "__main__":
     parser.add_argument("case_ids", nargs="*")
     parser.add_argument("--all", action="store_true", help="every case in cases.json")
     parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--tools", choices=list(ARMS), default="structured", help="which tool server the agent gets")
     parser.add_argument("--no-score", action="store_true", help="no scoring, no judge calls")
     args = parser.parse_args()
     tracing.start()
@@ -103,7 +106,7 @@ if __name__ == "__main__":
         for case_id in case_ids:
             path = out_dir / f"{case_id}-{repeat}.json"
             try:
-                record = run_case(cases[case_id])
+                record = run_case(cases[case_id], args.tools)
                 errors_in_a_row = 0
             except Exception as e:   # one broken case must not end the batch
                 record = {"case": case_id, "error": repr(e)}

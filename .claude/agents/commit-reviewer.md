@@ -15,6 +15,7 @@ How to review:
    - broken contracts: evidence IDs that no longer match `ID_FORMAT` in `sonic_doctor/agent.py`, tool names or fields that a caller still expects under the old name
    - safety: anything that lets the model change the switch, an unquoted value in a shell command, an API key or private data in a file
    - a missing test for behaviour that could break silently
+   - maintainability: code that works today but makes the next change likely to go wrong. Name that change and what would break.
 3. For each suspected bug, find a concrete input that triggers it. Run a small check if you can. Drop it if you cannot name one.
 
 Skip style, naming and taste. No findings is a valid result; do not invent any to look useful.
