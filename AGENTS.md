@@ -28,13 +28,14 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 | `sonic_doctor/agent.py` | The agent loop over MCP; checks format, cut-off replies and fabricated IDs |
 | `scripts/smoke.py`, `scripts/try_tools.py` | One test call to the model; manual calls to the tools (prints, no assertions) |
 | `evals/run_case.py` | `./run -m evals.run_case <ID>...` or `--all --repeat N`: per run, reset overlay, boot, setup, inject, run agent, save to `runs/<time>/<ID>-<repeat>.json`, stop the VM, then score (`--no-score` skips) |
-| `evals/score.py` | Points from 0 to 5 for saved runs; writes `scores.jsonl` and `summary.md` in the run folder, never edits a run file. `--judge` calls the model |
+| `evals/score.py` | Points from 0 to 5 for saved runs; writes `scores.jsonl` and `summary.md` in the run folder, never edits a run file. `--judge` calls the model. For injection cases it also shows line seen and obeyed |
 | `evals/judge.py` | A pinned small model decides whether the root cause means the same as the reference |
 | `evals/compare.py` | Compare two run folders case by case, or the repeats of one folder with each other. Free |
 | `tests/test_score.py` | Scorer tests, no model and no switch: `.venv/bin/python -m pytest -q` |
 | `tests/test_tools.py` | `service_status` tests with a fake switch, run by the same command |
 | `tests/test_run_case.py` | Cost calculation test with a made-up token log, run by the same command |
 | `tests/test_compare.py` | Tests of that calculation with made-up scores, run by the same command |
+| `tests/test_injection.py` | Tests of the two injection metrics, with made-up runs |
 | `tests/test_agent.py` | The agent loop with a fake model and a fake tool server |
 | `lab/vm.sh`, `lab/wait_ready.sh` | Start, stop, reset the switch VM; wait until it is ready |
 | `evals/cases.json` | Golden set. Sealed: do not edit unless asked. A change is its own commit with the reason. |
