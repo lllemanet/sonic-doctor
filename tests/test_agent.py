@@ -2,7 +2,7 @@
 import asyncio
 import types
 
-from sonic_doctor import agent
+from sonic_doctor import agent, llm
 from sonic_doctor.llm import Reply, ToolCall
 
 
@@ -42,3 +42,19 @@ def test_thinking_blocks_go_back_unchanged(monkeypatch):
     text, seen, _ = asyncio.run(agent.run("why?"))
     assert (text, seen) == ("done", {"ev:X:y@t"})
     assert sent[1][1] == {"role": "assistant", "content": blocks}
+
+def test_the_run_stops_at_the_token_budget(monkeypatch):
+    call = ToolCall("t1", "db_get", {})
+    half = Reply("", [call], content=[], tokens=agent.MAX_RUN_TOKENS // 2 + 1)   # only two together are too many
+    sent = fake_model(monkeypatch, half, half)
+    text, _, calls = asyncio.run(agent.run("why?"))
+    assert (text, len(sent), len(calls)) == ("token budget reached", 2, 1)
+
+def test_a_reply_counts_every_token_read_and_written(monkeypatch, tmp_path):
+    usage = types.SimpleNamespace(input_tokens=1, output_tokens=20,
+                                  cache_read_input_tokens=300, cache_creation_input_tokens=4000)
+    response = types.SimpleNamespace(usage=usage, content=[], model="m", stop_reason="end_turn")
+    client = types.SimpleNamespace(messages=types.SimpleNamespace(create=lambda **_: response))
+    monkeypatch.setattr(llm, "_client", client)
+    monkeypatch.setattr(llm, "LOG", tmp_path / "tokens.jsonl")
+    assert llm.complete("s", [], []).tokens == 4321
