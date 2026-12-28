@@ -35,6 +35,7 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 | `tests/test_tools.py` | `service_status` tests with a fake switch, run by the same command |
 | `tests/test_run_case.py` | Cost calculation test with a made-up token log, run by the same command |
 | `tests/test_compare.py` | Tests of that calculation with made-up scores, run by the same command |
+| `tests/test_agent.py` | The agent loop with a fake model and a fake tool server |
 | `lab/vm.sh`, `lab/wait_ready.sh` | Start, stop, reset the switch VM; wait until it is ready |
 | `evals/cases.json` | Golden set. Sealed: do not edit unless asked. A change is its own commit with the reason. |
 | `evals/evidence/` | Switch output from before and after each fault, one file per fault |
@@ -49,7 +50,7 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 
 - **Evidence ID:** `ev:<source>:<key>@<YYYY-MM-DDTHH:MM:SS.ffffffZ>`, UTC, switch clock. DB reads: time of observation. Log lines: time of the event. The scorer matches the part before `@`.
 - **`must_cite`** (in `evals/cases.json`): a list of facts; the answer must cite one match for each. `ev:...` matches the same ID before `@`. `absent:<db>:<key>` matches a direct read that returned `exists: false`, or a complete `db_keys` listing (`more` is 0) whose pattern covers the key and that does not contain it. Look the result up in the run's saved `calls`.
-- **Agent answer:** three blocks, `<reasoning>` (max 5 lines), `<answer>` JSON `{"root_cause", "stage", "evidence": [...]}`, `<feedback>` on tools.
+- **Agent answer:** three blocks, `<checks>` (max 5 lines), `<answer>` JSON `{"root_cause", "stage", "evidence": [...]}`, `<feedback>` on tools.
 - **Stage values:** config, portmgrd, intfmgrd, vlanmgrd, portsorch, intfsorch, routeorch, qosorch, syncd/SAI, process-down, none.
 - **Tools are read-only.** Errors come back as results, not exceptions. Outputs are capped. `command_show` takes an exact allowlist.
 

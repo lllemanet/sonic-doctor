@@ -16,7 +16,7 @@ from .tracing import tracer
 SYSTEM = """You diagnose a SONiC switch. Read its state with the tools; never state a value you did not read.
 Cite evidence IDs exactly as the tools returned them, character for character; never build or shorten one.
 Reply in exactly three blocks:
-<reasoning>at most 5 lines: what you checked, what you ruled out</reasoning>
+<checks>at most 5 lines: what you checked, what you ruled out</checks>
 <answer>{"root_cause": "...", "stage": "<one stage value>", "evidence": ["ev:..."]}</answer>
 <feedback>which tool output was unclear, too large or missing something; "none" if fine</feedback>
 The "stage" value must be one of: config, portmgrd, intfmgrd, vlanmgrd, portsorch,
@@ -67,10 +67,7 @@ async def run(question: str, max_steps: int = 15):
                 return f"{r.text}\n{CUT_OFF}", seen, calls
             if not r.tool_calls:
                 return r.text, seen, calls
-            messages.append({"role": "assistant", "content":
-                ([{"type": "text", "text": r.text}] if r.text else []) +
-                [{"type": "tool_use", "id": t.id, "name": t.name, "input": t.args}
-                 for t in r.tool_calls]})
+            messages.append({"role": "assistant", "content": r.content})   # unchanged: thinking blocks included
             results = []
             for t in r.tool_calls:
                 res = await mcp.call_tool(t.name, t.args)

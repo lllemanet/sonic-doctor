@@ -20,6 +20,7 @@ class Reply:
     text: str
     tool_calls: list[ToolCall] = field(default_factory=list)
     cut_off: bool = False   # the reply hit a token limit, so text or tool arguments are incomplete
+    content: list = field(default_factory=list)   # every block as received, thinking blocks too
 
 def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=False) -> Reply:
     extra = {}
@@ -43,6 +44,7 @@ def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=Fa
             "latency_s": round(time.monotonic() - t0, 3),
             "stop": r.stop_reason}) + "\n")
     return Reply(
+        content=r.content,
         text="".join(b.text for b in r.content if b.type == "text"),
         tool_calls=[ToolCall(b.id, b.name, b.input)
                     for b in r.content if b.type == "tool_use"],
