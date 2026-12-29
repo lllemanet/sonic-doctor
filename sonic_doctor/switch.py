@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import shlex
 import subprocess
@@ -5,16 +7,27 @@ from datetime import datetime, timedelta
 
 TS = "date -u +%Y-%m-%dT%H:%M:%S.%6NZ"
 
+def save_to_recording(**entry) -> None:
+    """Keep a command and what came back, so that a test can answer it again without a switch."""
+    if path := os.getenv("SWITCH_RECORDING"):
+        with open(path, "a") as f:
+            f.write(json.dumps(entry) + "\n")
+
 def run(cmd: str, timeout: int = 30) -> tuple[str, str]:
     """Run cmd on the switch. Return (switch UTC time just before cmd, stdout)."""
     try:
         p = subprocess.run(["ssh", "sonic", f"{TS}; {cmd}"],
                            check=False, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:   # callers handle RuntimeError only
-        raise RuntimeError(f"no answer from the switch in {timeout} s") from None
+        error = f"no answer from the switch in {timeout} s"
+        save_to_recording(cmd=cmd, error=error)
+        raise RuntimeError(error) from None
     ts, _, out = p.stdout.partition("\n")
     if p.returncode != 0:
-        raise RuntimeError(p.stderr.strip() or f"exit {p.returncode}")
+        error = p.stderr.strip() or f"exit {p.returncode}"
+        save_to_recording(cmd=cmd, error=error)
+        raise RuntimeError(error)
+    save_to_recording(cmd=cmd, ts=ts.strip(), out=out)
     return ts.strip(), out
 
 def shell_quote(s: str) -> str:

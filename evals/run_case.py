@@ -7,16 +7,20 @@ Each run calls the model and costs credits. A running switch is stopped and rese
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import time
 
+from mcp import Client
+
 from evals.score import load, score_file, version, write_summary
-from sonic_doctor import llm, switch, tracing
-from sonic_doctor.agent import ARMS, check, run
+from sonic_doctor import llm, mcp_server, switch, tracing
+from sonic_doctor.agent import ARMS, SYSTEM, check, run
 
 # The model client read the key at import. Remove it, so that QEMU and the SSH master,
 # which outlive this process, do not inherit it.
@@ -44,6 +48,13 @@ def usage(start: float, end: float) -> dict:
     result["calls"] = len(rows)
     return result
 
+async def fingerprint() -> str:
+    """A short hash of what the model gets before its first tool call: model, effort, prompt, tools."""
+    async with Client(mcp_server.mcp) as client:
+        tools = [[t.name, t.description, t.input_schema] for t in (await client.list_tools()).tools]
+    given = json.dumps([llm.MODEL, llm.EFFORT, SYSTEM, tools], sort_keys=True)
+    return hashlib.sha256(given.encode()).hexdigest()[:16]
+
 def prepare(case: dict) -> int:
     """A fresh switch with the case's fault in it. Return the boot time in seconds."""
     lab("vm.sh", "stop")
@@ -60,12 +71,16 @@ def prepare(case: dict) -> int:
 
 def run_case(case: dict, arm: str) -> dict:
     record = {"case": case["id"], "model": llm.MODEL, "arm": arm, "effort": llm.EFFORT}
+    if arm == "structured":   # only these runs are replayed
+        record["fingerprint"] = asyncio.run(fingerprint())
     try:
         record["boot_seconds"] = prepare(case)
         record["agent_start"] = time.time()   # tokens.jsonl lines up to agent_end belong to this case
-        with tracing.tracer.start_as_current_span(f"case {case['id']}"):
-            record["trace_id"] = tracing.trace_id()
-            text, seen, calls = asyncio.run(run(case["question"], arm=arm))
+        with tempfile.NamedTemporaryFile("r") as recording:   # the tool server writes it
+            with tracing.tracer.start_as_current_span(f"case {case['id']}"):
+                record["trace_id"] = tracing.trace_id()
+                text, seen, calls = asyncio.run(run(case["question"], arm=arm, recording=recording.name))
+            record["recording"] = [json.loads(line) for line in recording]   # every command and its output
         record.update(agent_end=time.time(), text=text, calls=calls)
         record["usage"] = usage(record["agent_start"], record["agent_end"])
         try:

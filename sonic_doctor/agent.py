@@ -69,10 +69,17 @@ def evs(x):
         for i in x:
             yield from evs(i)
 
+def as_text(res) -> str:
+    """A tool result as the text that the model reads."""
+    if res.structured_content is not None:
+        return json.dumps(res.structured_content)
+    return "".join(getattr(c, "text", "") for c in res.content)
+
 @tracer.start_as_current_span("diagnose")
-async def run(question: str, max_steps: int = 15, arm: str = "structured"):
+async def run(question: str, max_steps: int = 15, arm: str = "structured", recording: str = ""):
     module, system = ARMS[arm]
-    server = StdioServerParameters(command=sys.executable, args=["-m", module], env=ENV)
+    env = {**ENV, "SWITCH_RECORDING": recording} if recording else ENV
+    server = StdioServerParameters(command=sys.executable, args=["-m", module], env=env)
     async with Client(stdio_client(server)) as mcp:
         tools = [{"name": t.name, "description": t.description or "", "schema": t.input_schema}
                  for t in (await mcp.list_tools()).tools]
@@ -93,10 +100,8 @@ async def run(question: str, max_steps: int = 15, arm: str = "structured"):
             results = []
             for t in r.tool_calls:
                 res = await mcp.call_tool(t.name, t.args)
-                out = json.dumps(res.structured_content) if res.structured_content is not None \
-                      else "".join(getattr(c, "text", "") for c in res.content)
-                seen.update(evs(res.structured_content if res.structured_content is not None
-                                else _loads(out)))
+                out = as_text(res)
+                seen.update(evs(_loads(out)))
                 calls.append({"tool": t.name, "args": t.args, "result": out})
                 results.append({"type": "tool_result", "tool_use_id": t.id,
                                 "content": out, "is_error": bool(res.is_error)})
