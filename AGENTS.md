@@ -20,7 +20,7 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 
 | File | Role |
 |---|---|
-| `sonic_doctor/switch.py` | `run`, `shell_quote`, `evidence_id`, `to_utc`: one SSH call, switch's UTC time first |
+| `sonic_doctor/switch.py` | `run`, `shell_quote`, `evidence_id`, `to_utc`: one SSH call, switch's UTC time first; keeps each command and its output when `SWITCH_RECORDING` is set |
 | `sonic_doctor/mcp_server.py` | MCP server (SDK v2): `db_keys`, `db_get`, `command_show`, `log_tail`, `trace`, `sairedis_rec_tail`, `service_status` |
 | `sonic_doctor/keymap.py` | How one object is named in each DB (used by `trace`) |
 | `sonic_doctor/llm.py` | The only place that calls the model; logs the token use of every reply to `tokens.jsonl` |

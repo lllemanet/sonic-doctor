@@ -6,7 +6,7 @@ from mcp.server import MCPServer
 
 from . import switch
 
-mcp = MCPServer("sonic", version="0.1")
+mcp = MCPServer("sonic", version="0.1", log_level="WARNING")   # INFO would reach any importer's output
 DBS = {"CONFIG_DB", "APPL_DB", "STATE_DB", "ASIC_DB", "COUNTERS_DB"}
 SHOW = {"show interfaces status", "show ip interfaces", "show ip route",
         "show vlan brief", "show version", "show interfaces counters"}
