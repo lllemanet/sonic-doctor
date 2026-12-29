@@ -27,3 +27,9 @@ def test_usage_prices_each_token_type_of_the_agent_calls(tmp_path, monkeypatch):
     assert cost == pytest.approx(1 * 0.10 + 2 * 0.50 + 3 * 0.01 + 4 * 0.125)
     monkeypatch.setattr(run_case.llm, "MODEL", "a-model-without-a-price")
     assert run_case.usage(10, 12)["cost_usd"] is None   # unknown, not 0
+
+def test_a_local_run_records_no_effort(monkeypatch):
+    monkeypatch.setattr(run_case.llm, "MODEL", "qwen3.6-35b-local")
+    assert run_case.effort() is None
+    monkeypatch.setattr(run_case.llm, "MODEL", "claude-haiku-5-5")
+    assert run_case.effort() == run_case.llm.EFFORT

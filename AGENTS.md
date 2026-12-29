@@ -16,6 +16,12 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 - Never put `ANTHROPIC_API_KEY` in the shell, `.bashrc`, the repo or any file here. Never read `~/.config/sonic-doctor/env`.
 - Model calls cost money (prepaid credits). Ask before running anything that calls the model. Never start a full eval run without being asked. The commit review below runs inside Claude Code, not on this key, and needs no extra question.
 
+## Local models
+
+- Set `MODEL` to a name ending in `-local` (e.g. `qwen3.6-35b-local`). The call goes to an Anthropic-compatible server at `http://127.0.0.1:1234` with a placeholder key, no retries, 30 min timeout, no prompt caching, and no effort setting.
+- Local models in `PRICES` (evals/run_case.py) are priced at zero, and their run files record no effort.
+- The judge stays on Claude, so scoring a local run still costs credits. With a local model, `evals.run_case --no-score` makes no Claude API call.
+
 ## Files
 
 | File | Role |
@@ -37,6 +43,7 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 | `tests/test_compare.py` | Tests of that calculation with made-up scores, run by the same command |
 | `tests/test_injection.py` | Tests of the two injection metrics, with made-up runs |
 | `tests/test_agent.py` | The agent loop with a fake model and a fake tool server |
+| `tests/test_llm.py` | Which server a model name goes to and what is sent there, with fake clients |
 | `lab/vm.sh`, `lab/wait_ready.sh` | Start, stop, reset the switch VM; wait until it is ready |
 | `evals/cases.json` | Golden set. Sealed: do not edit unless asked. A change is its own commit with the reason. |
 | `evals/evidence/` | Switch output from before and after each fault, one file per fault |

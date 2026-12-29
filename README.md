@@ -13,6 +13,8 @@ python3 -m venv .venv
 .venv/bin/pip install -e . --group dev    # versions are in pyproject.toml; needs pip 25.1+
 ```
 
+Set `MODEL` (default `claude-haiku-5-5`) to pick the model; names ending in `-local` route to `http://127.0.0.1:1234` instead of the Claude API. The eval judge still calls the Claude API: add `--no-score` to `evals.run_case` for a run with no API cost.
+
 ## Start the switch
 
 ```bash
