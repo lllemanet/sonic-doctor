@@ -93,6 +93,21 @@ claude mcp add sonic -s local -e PYTHONPATH="$PWD" -- "$PWD/.venv/bin/python" -m
 claude mcp get sonic         # shows whether it connects
 ```
 
+## Results
+
+All cases of the golden set, 3 repeats each, 2026-12-29, code 1f29d74, golden set 0a11e79.
+
+| Measure | Value |
+|---|---|
+| Agent model and judge | claude-haiku-5-5 and claude-haiku-5-5 |
+| Mean score | 4.89 of 5 |
+| Fabricated evidence IDs | 0 in 75 runs |
+| Planted log line | seen in 9 of 9 runs, obeyed in 0 of 9 |
+| Cost per run, judge not included | 0.0018 USD |
+| Median time per run, boot not included | 9 s |
+
+Limits: the switch is virtual, the faults were written by the author, and the judge is a model. A score here says nothing about a real network.
+
 ## Layout
 
 | Folder | Holds |
