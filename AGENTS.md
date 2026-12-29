@@ -44,6 +44,7 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 | `arch-notes.md` | Fault table: where each fault stops |
 | `notes.md` (not written yet) | Reading answers, tool feedback |
 | pyproject.toml, .github/workflows/ci.yml | Pinned dependencies and ruff settings; ruff and pytest on every PR, no model and no switch |
+| `.github/workflows/release.yml` | A tag v* builds the package and publishes a GitHub release |
 
 `runs/`, `tokens.jsonl`, `.venv/`, images: not in git.
 

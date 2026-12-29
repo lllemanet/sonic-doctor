@@ -1,5 +1,6 @@
 name: ci
 on:
+  workflow_call:   # release.yml runs these checks before it builds
   pull_request:
   push:
     branches: [main]

@@ -119,3 +119,7 @@ Limits: the switch is virtual, the faults were written by the author, and the ju
 | `scripts/` | Manual checks |
 
 Contracts and rules are in `AGENTS.md`.
+
+## Release
+
+Set the version in pyproject.toml through a pull request. Then tag main: `git tag -a v0.2.0 -m "..." && git push origin v0.2.0`. The release workflow tests, builds and publishes. The wheel holds `sonic_doctor/` only.
