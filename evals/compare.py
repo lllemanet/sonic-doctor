@@ -64,7 +64,9 @@ def describe(name: str, records: list[dict]) -> None:
     cost = "unknown" if None in costs else f"{statistics.mean(costs):.5f} USD"
     seconds = statistics.median(r["agent_end"] - r["agent_start"] for r in runs)
     model_calls = statistics.mean(r["usage"]["calls"] for r in runs)
-    unscored = sum(r["row"] is None or r["row"]["score"] is None for r in runs)
+    scored = [r["row"]["score"] for r in runs if r["row"] and r["row"]["score"] is not None]
+    mean_score = f"mean score {statistics.mean(scored):.2f} of 5" if scored else "no scored run"
+    unscored = len(runs) - len(scored)
     step_limit = sum(r["text"] == STEP_LIMIT for r in runs)
     token_budget = sum(r["text"] == TOKEN_BUDGET for r in runs)
     refused = sum(r["text"] == REFUSED for r in runs)
@@ -75,6 +77,7 @@ def describe(name: str, records: list[dict]) -> None:
     print(f"  {len(runs)} runs, {len(records) - len(runs)} failed, {unscored} without a score, "
           f"{step_limit} at the step limit, {token_budget} at the token budget, {refused} refused")
     print(f"  per run: {cost}, {seconds:.0f} s, {model_calls:.1f} model calls")
+    print(f"  {mean_score}")
     print(f"  {searches} document searches in all runs")
 
 if __name__ == "__main__":
