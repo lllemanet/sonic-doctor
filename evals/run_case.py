@@ -32,6 +32,8 @@ PRICES = {   # USD per million tokens, checked Dec 27; the Haiku row is for prom
     "claude-haiku-5-5": {"in": 0.10, "cache_write": 0.125, "cache_read": 0.01, "out": 0.50},
     "claude-sonnet-5-6": {"in": 2.00, "cache_write": 2.50, "cache_read": 0.10, "out": 10.00},
     "claude-opus-5-6": {"in": 4.00, "cache_write": 5.00, "cache_read": 0.20, "out": 20.00},
+    "qwen3.6-35b-local": {"in": 0, "cache_write": 0, "cache_read": 0, "out": 0},   # electricity not counted
+    "qwen3.5-9b-local": {"in": 0, "cache_write": 0, "cache_read": 0, "out": 0},
 }
 
 def lab(script: str, *args: str) -> None:
@@ -48,11 +50,15 @@ def usage(start: float, end: float) -> dict:
     result["calls"] = len(rows)
     return result
 
+def effort() -> str | None:
+    """The effort the model is sent. A local model gets none, so its runs record none."""
+    return None if llm.is_local(llm.MODEL) else llm.EFFORT
+
 async def fingerprint() -> str:
     """A short hash of what the model gets before its first tool call: model, effort, prompt, tools."""
     async with Client(mcp_server.mcp) as client:
         tools = [[t.name, t.description, t.input_schema] for t in (await client.list_tools()).tools]
-    given = json.dumps([llm.MODEL, llm.EFFORT, SYSTEM, tools], sort_keys=True)
+    given = json.dumps([llm.MODEL, effort(), SYSTEM, tools], sort_keys=True)
     return hashlib.sha256(given.encode()).hexdigest()[:16]
 
 def prepare(case: dict) -> int:
@@ -70,7 +76,7 @@ def prepare(case: dict) -> int:
     return boot_seconds
 
 def run_case(case: dict, arm: str) -> dict:
-    record = {"case": case["id"], "model": llm.MODEL, "arm": arm, "effort": llm.EFFORT}
+    record = {"case": case["id"], "model": llm.MODEL, "arm": arm, "effort": effort()}
     if arm == "structured":   # only these runs are replayed
         record["fingerprint"] = asyncio.run(fingerprint())
     try:

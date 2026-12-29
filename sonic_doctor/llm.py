@@ -9,6 +9,8 @@ MODEL = os.getenv("MODEL", "claude-haiku-5-5")   # full ID, never an alias
 EFFORT = "medium"   # how much the agent's model thinks; written down, so a run records it
 LOG = os.getenv("TOKEN_LOG", "tokens.jsonl")
 _client = anthropic.Anthropic(max_retries=5, timeout=300.0)   # a larger model can think for over a minute
+# Names ending in -local are served by LM Studio. A slow reply is normal there, and a retry would only start it again.
+_local = anthropic.Anthropic(base_url="http://127.0.0.1:1234", api_key="local", max_retries=0, timeout=1800.0)
 
 @dataclass
 class ToolCall:
@@ -25,8 +27,14 @@ class Reply:
     tokens: int = 0   # everything this call read and wrote
     refused: bool = False   # a safety filter stopped the model
 
+def is_local(model: str) -> bool:
+    return model.endswith("-local")
+
 def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=False, effort=None) -> Reply:
     extra, output = {}, {}
+    client = _client
+    if is_local(model):   # caching and effort are Claude API settings: not sent to LM Studio
+        client, cache, effort = _local, False, None
     if cache:   # only for a conversation that continues: a write costs 1.25x and pays off when it is read
         system = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]   # tools + system: shared by all cases
         extra["cache_control"] = {"type": "ephemeral"}   # the end of the conversation: shared by the steps of one case
@@ -37,7 +45,7 @@ def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=Fa
     if output:
         extra["output_config"] = output
     t0 = time.monotonic()
-    r = _client.messages.create(
+    r = client.messages.create(
         model=model, max_tokens=16000, system=system, messages=messages,
         tools=[{"name": t["name"], "description": t["description"],
                 "input_schema": t["schema"]} for t in tools], **extra)

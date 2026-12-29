@@ -59,7 +59,7 @@ def test_a_reply_counts_every_token_read_and_written(monkeypatch, tmp_path):
     client = types.SimpleNamespace(messages=types.SimpleNamespace(create=lambda **_: response))
     monkeypatch.setattr(llm, "_client", client)
     monkeypatch.setattr(llm, "LOG", tmp_path / "tokens.jsonl")
-    assert llm.complete("s", [], []).tokens == 4321
+    assert llm.complete("s", [], [], model="claude-haiku-5-5").tokens == 4321   # MODEL may name a local model
 
 def test_the_raw_arm_is_not_asked_for_evidence_ids():
     system = agent.ARMS["raw"][1]
