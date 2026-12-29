@@ -21,3 +21,12 @@ def test_the_summary_names_the_arm_and_counts_stopped_runs(capsys):
     out = capsys.readouterr().out
     assert "arm raw, effort medium" in out
     assert "1 at the token budget, 1 refused" in out
+
+def test_the_mean_score_leaves_out_runs_without_one(capsys):
+    run = {"usage": {"cost_usd": 0.01, "calls": 2}, "agent_start": 0, "agent_end": 5, "calls": [], "text": ""}
+    rows = [{"score": 5}, {"score": 5}, {"score": 5}, {"score": 5}, {"score": 5}, {"score": 5}, {"score": 4},
+            {"score": None}, None]   # not judged yet, never scored
+    describe("after", [{**run, "row": row} for row in rows])
+    out = capsys.readouterr().out
+    assert "mean score 4.86 of 5" in out
+    assert "2 without a score" in out
