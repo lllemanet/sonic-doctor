@@ -1,0 +1,31 @@
+name: claude-review
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+jobs:
+  review:
+    # a fork gets no secrets, and a draft is not ready
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Review pull request ${{ github.event.pull_request.number }} of ${{ github.repository }}.
+            Follow .claude/agents/commit-reviewer.md, with the pull request's diff as the change.
+            Post one comment on the pull request with your findings, or say that there are none.
+          claude_args: |
+            --model claude-sonnet-5-6
+            --max-turns 20
+            --permission-mode default
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
