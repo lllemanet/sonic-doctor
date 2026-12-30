@@ -40,7 +40,7 @@ RAW_SYSTEM = PROMPT.substitute(cite='These tools return no evidence IDs. Give "e
 ARMS = {"structured": ("sonic_doctor.mcp_server", SYSTEM), "raw": ("sonic_doctor.raw_server", RAW_SYSTEM)}
 
 # The server needs no API key, so it does not get one.
-ENV = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+ENV = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY")}
 
 CUT_OFF = "[cut off: the reply hit a token limit]"
 # The answer text of a run that was stopped. evals/compare.py counts them.
