@@ -11,6 +11,12 @@ LOG = os.getenv("TOKEN_LOG", "tokens.jsonl")
 _client = anthropic.Anthropic(max_retries=5, timeout=300.0)   # a larger model can think for over a minute
 # Names ending in -local are served by LM Studio. A slow reply is normal there, and a retry would only start it again.
 _local = anthropic.Anthropic(base_url="http://127.0.0.1:1234", api_key="local", max_retries=0, timeout=1800.0)
+# Names like author/model are OpenRouter's. It takes the same Messages requests, with its own key.
+_openrouter = anthropic.Anthropic(base_url="https://openrouter.ai/api",
+                                  auth_token=os.getenv("OPENROUTER_API_KEY") or "no-openrouter-key",   # never None: the SDK would then send the Claude key
+                                  max_retries=5, timeout=300.0)
+# One provider per model, so that two runs measure the same thing.
+PINS = {"qwen/qwen3.6-35b-a3b": "parasail/fp8"}
 
 @dataclass
 class ToolCall:
@@ -30,11 +36,20 @@ class Reply:
 def is_local(model: str) -> bool:
     return model.endswith("-local")
 
+def is_openrouter(model: str) -> bool:
+    return "/" in model and not is_local(model)
+
 def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=False, effort=None) -> Reply:
     extra, output = {}, {}
     client = _client
     if is_local(model):   # caching and effort are Claude API settings: not sent to LM Studio
         client, cache, effort = _local, False, None
+    elif is_openrouter(model):
+        client, cache = _openrouter, False   # cache marks are a Claude API setting
+        extra["extra_body"] = {"provider": {
+            "only": [PINS[model]], "allow_fallbacks": False,
+            "require_parameters": True,   # never a provider that would drop tools or effort
+            "data_collection": "deny"}}
     if cache:   # only for a conversation that continues: a write costs 1.25x and pays off when it is read
         system = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]   # tools + system: shared by all cases
         extra["cache_control"] = {"type": "ephemeral"}   # the end of the conversation: shared by the steps of one case

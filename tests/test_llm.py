@@ -20,6 +20,7 @@ def sent(monkeypatch, tmp_path) -> list:
     requests = []
     monkeypatch.setattr(llm, "_client", fake_client(requests, "claude"))
     monkeypatch.setattr(llm, "_local", fake_client(requests, "local"))
+    monkeypatch.setattr(llm, "_openrouter", fake_client(requests, "openrouter"))
     monkeypatch.setattr(llm, "LOG", tmp_path / "tokens.jsonl")
     return requests
 
@@ -38,6 +39,19 @@ def test_a_claude_name_goes_to_the_api_with_cache_and_effort(sent):
     assert request["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert request["cache_control"] == {"type": "ephemeral"}
     assert request["output_config"] == {"effort": "medium"}
+
+def test_an_author_slash_model_name_goes_to_openrouter_pinned(sent):
+    llm.complete("s", [], [], model="qwen/qwen3.6-35b-a3b", cache=True, effort="medium")
+    [(server, request)] = sent
+    assert server == "openrouter"
+    assert "cache_control" not in request
+    assert request["extra_body"]["provider"] == {
+        "only": ["parasail/fp8"], "allow_fallbacks": False,
+        "require_parameters": True, "data_collection": "deny"}
+
+def test_the_openrouter_client_always_has_its_own_credential():
+    assert str(llm._openrouter.base_url).rstrip("/") == "https://openrouter.ai/api"
+    assert llm._openrouter.auth_token   # None would make the SDK send the Claude key
 
 def test_the_local_client_stays_on_this_pc():
     assert str(llm._local.base_url).rstrip("/") == "http://127.0.0.1:1234"

@@ -22,16 +22,18 @@ from evals.score import load, score_file, version, write_summary
 from sonic_doctor import llm, mcp_server, switch, tracing
 from sonic_doctor.agent import ARMS, SYSTEM, check, run
 
-# The model client read the key at import. Remove it, so that QEMU and the SSH master,
-# which outlive this process, do not inherit it.
-os.environ.pop("ANTHROPIC_API_KEY", None)
+# The model clients read their keys at import. Remove them, so that QEMU and the SSH master,
+# which outlive this process, do not inherit them.
+for key_name in ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY"):
+    os.environ.pop(key_name, None)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAB_SCRIPTS = ROOT / "lab"   # vm.sh and wait_ready.sh; the disk images stay in SONIC_LAB_DIR
-PRICES = {   # USD per million tokens, checked Dec 27; the Haiku row is for prompts up to 100K
+PRICES = {   # USD per million tokens, checked Dec 27 (OpenRouter Dec 30); the Haiku row is for prompts up to 100K
     "claude-haiku-5-5": {"in": 0.10, "cache_write": 0.125, "cache_read": 0.01, "out": 0.50},
     "claude-sonnet-5-6": {"in": 2.00, "cache_write": 2.50, "cache_read": 0.10, "out": 10.00},
     "claude-opus-5-6": {"in": 4.00, "cache_write": 5.00, "cache_read": 0.20, "out": 20.00},
+    "qwen/qwen3.6-35b-a3b": {"in": 0.10, "cache_write": 0.10, "cache_read": 0.025, "out": 0.90},   # parasail/fp8; no write price listed
     "qwen3.6-35b-local": {"in": 0, "cache_write": 0, "cache_read": 0, "out": 0},   # electricity not counted
     "qwen3.5-9b-local": {"in": 0, "cache_write": 0, "cache_read": 0, "out": 0},
 }

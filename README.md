@@ -15,6 +15,8 @@ python3 -m venv .venv
 
 Set `MODEL` (default `claude-haiku-5-5`) to pick the model; names ending in `-local` route to `http://127.0.0.1:1234` instead of the Claude API. The eval judge still calls the Claude API: add `--no-score` to `evals.run_case` for a run with no API cost.
 
+A `MODEL` with a slash, such as `qwen/qwen3.6-35b-a3b`, goes to OpenRouter. It needs `OPENROUTER_API_KEY=...` in the same env file and spends OpenRouter credits.
+
 ## Start the switch
 
 ```bash

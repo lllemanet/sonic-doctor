@@ -22,6 +22,11 @@ A small agent that diagnoses a virtual SONiC switch. Claude (via the API) reason
 - Local models in `PRICES` (evals/run_case.py) are priced at zero, and their run files record no effort.
 - The judge stays on Claude, so scoring a local run still costs credits. With a local model, `evals.run_case --no-score` makes no Claude API call.
 
+## OpenRouter
+
+- A `MODEL` with a slash (`qwen/qwen3.6-35b-a3b`) goes to OpenRouter with `OPENROUTER_API_KEY` from the same env file. The same ask-first rule applies. Never put that key anywhere else.
+- Each model is pinned to one provider in `PINS` (`sonic_doctor/llm.py`). The judge stays on Claude.
+
 ## Files
 
 | File | Role |
