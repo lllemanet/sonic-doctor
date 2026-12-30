@@ -47,8 +47,13 @@ def usage(start: float, end: float) -> dict:
         rows = [r for r in map(json.loads, f)
                 if start <= r["ts"] <= end and r["tag"].startswith("step")]   # agent calls only
     result = {key: sum(r[key] for r in rows) for key in ("in", "out", "cache_read", "cache_write")}
-    price = PRICES.get(llm.MODEL)   # None: add the model to PRICES, do not report 0
-    result["cost_usd"] = price and sum(result[key] * price[key] for key in price) / 1e6
+    charged = [r.get("cost") for r in rows]
+    if charged and None not in charged:   # OpenRouter reports what it charged for each call
+        result["cost_usd"] = sum(charged)
+    else:
+        price = PRICES.get(llm.MODEL)   # None: add the model to PRICES, do not report 0
+        result["cost_usd"] = price and sum(result[key] * price[key] for key in price) / 1e6
+    result["providers"] = sorted({r["provider"] for r in rows if r.get("provider")})
     result["calls"] = len(rows)
     return result
 
