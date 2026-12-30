@@ -72,6 +72,8 @@ def complete(system, messages, tools, tag="", model=MODEL, schema=None, cache=Fa
             "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0,
             "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0,
             "latency_s": round(time.monotonic() - t0, 3),
+            "cost": getattr(u, "cost", None),   # USD as charged; only OpenRouter sends it
+            "provider": getattr(r, "provider", None),
             "stop": r.stop_reason}) + "\n")
     return Reply(
         refused=r.stop_reason == "refusal",

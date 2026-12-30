@@ -1,4 +1,5 @@
 """Which server a model name goes to, with fake clients. No API and no local server."""
+import json
 import types
 
 import pytest
@@ -48,6 +49,14 @@ def test_an_author_slash_model_name_goes_to_openrouter_pinned(sent):
     assert request["extra_body"]["provider"] == {
         "only": ["parasail/fp8"], "allow_fallbacks": False,
         "require_parameters": True, "data_collection": "deny"}
+
+def test_the_charged_cost_and_provider_reach_the_token_log(sent, monkeypatch):
+    usage = types.SimpleNamespace(input_tokens=1, output_tokens=1, cost=0.002)
+    reply = types.SimpleNamespace(usage=usage, content=[], model="m", stop_reason="end_turn", provider="Parasail")
+    monkeypatch.setattr(llm._openrouter.messages, "create", lambda **request: reply)
+    llm.complete("s", [], [], model="qwen/qwen3.6-35b-a3b", cache=True, effort="medium")
+    row = json.loads(llm.LOG.read_text())
+    assert (row["cost"], row["provider"]) == (0.002, "Parasail")
 
 def test_the_openrouter_client_always_has_its_own_credential():
     assert str(llm._openrouter.base_url).rstrip("/") == "https://openrouter.ai/api"
